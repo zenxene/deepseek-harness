@@ -37,6 +37,25 @@ export function signMacOSRuntimeCode(
 export function verifyMacOSRuntimeCode(path: string, expected: MacOSSigningEnvironment): void
 
 /**
+ * Ad-hoc sign one Mach-O file for a local build, without a secure timestamp or hardened runtime.
+ * @param path - Writable standalone Mach-O file.
+ * @param identifier - Stable code-signing identifier derived from the release app ID and CAS digest.
+ * @param entitlements - Optional entitlement plist for this executable.
+ * @returns Resolves after codesign exits successfully.
+ */
+export function signMacOSRuntimeCodeLocally(
+  path: string,
+  identifier: string,
+  entitlements?: string,
+): Promise<void>
+
+/**
+ * Verify a local build's runtime file without asserting a release identity.
+ * @param path - Mach-O file to inspect.
+ */
+export function verifyMacOSRuntimeCodeLocally(path: string): void
+
+/**
  * Verify the full application signature and its release owner.
  * @param appPath - Path to the packaged `.app` directory.
  * @param expected - Public release identity.

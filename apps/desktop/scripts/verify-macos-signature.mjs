@@ -142,6 +142,35 @@ export function verifyMacOSRuntimeCode(path, expected) {
 }
 
 /**
+ * Ad-hoc sign one Mach-O file for a local build.
+ *
+ * A release certificate is the only source of a secure timestamp and of Apple's trust in hardened
+ * runtime, so a local signature carries neither; it only seals the bytes so the loader accepts them.
+ * @param {string} path - Writable standalone Mach-O file.
+ * @param {string} identifier - Stable code-signing identifier derived from the release app ID and CAS digest.
+ * @param {string | undefined} entitlements - Optional entitlement plist for this executable.
+ * @returns {Promise<void>} Resolves after codesign exits successfully.
+ */
+export async function signMacOSRuntimeCodeLocally(path, identifier, entitlements) {
+  await runAppleCommandAsync('/usr/bin/codesign', [
+    '--force',
+    '--sign', '-',
+    '--identifier', identifier,
+    ...(entitlements === undefined ? [] : ['--entitlements', entitlements]),
+    path,
+  ], 'codesign')
+}
+
+/**
+ * Verify a local build's runtime file without asserting a release identity.
+ * @param {string} path - Mach-O file to inspect.
+ * @returns {void}
+ */
+export function verifyMacOSRuntimeCodeLocally(path) {
+  runCodeSign(['--verify', '--strict', '--verbose=2', path])
+}
+
+/**
  * Verify the full application signature and its release owner.
  * @param {string} appPath - Path to the packaged `.app` directory.
  * @param {{ signingIdentity: string, teamId: string }} expected - Public release identity.

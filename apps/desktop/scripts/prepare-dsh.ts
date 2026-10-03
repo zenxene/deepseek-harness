@@ -1,6 +1,7 @@
 /** Materialize the complete production runtime before publishing Desktop resources. */
 
 import { packagingStep } from './packaging-step.mjs'
+import { removeTree } from './remove-tree.mjs'
 import { spawn } from 'node:child_process'
 import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -112,8 +113,8 @@ function runPnpm(args: readonly string[]): Promise<void> {
 async function main(): Promise<void> {
   try {
     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:reset', async () => {
-      rmSync(DSH_OUTPUT_ROOT, { recursive: true, force: true })
-      rmSync(PNPM_BUILD_STATE, { recursive: true, force: true })
+      await removeTree(DSH_OUTPUT_ROOT)
+      await removeTree(PNPM_BUILD_STATE)
       mkdirSync(STORE_ROOT, { recursive: true })
     })
     const release = desktopRelease()
@@ -154,8 +155,13 @@ async function main(): Promise<void> {
       throw new Error(`desktop runtime: missing required LibreOffice engine ${officeEngine}`)
     }
     if (process.platform === 'darwin') {
-      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, join(BUILD_PATHS.root, 'signature-cache')))
-      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), resolveMacOSSigningEnvironment(process.env), target.arch, join(BUILD_PATHS.root, 'signature-cache')))
+      // A local build has no release certificate to assert, so its native files are ad-hoc signed and
+      // the content-addressed signature cache, which is keyed by the release identity, stays unused.
+      const localBuild = process.env.DSH_DESKTOP_UNSIGNED === '1'
+      const expected = localBuild ? undefined : resolveMacOSSigningEnvironment(process.env)
+      const signatureCache = localBuild ? undefined : join(BUILD_PATHS.root, 'signature-cache')
+      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:dsh-native', () => signMacOSRuntime(DSH_OUTPUT_ROOT, resolveDesktopAppId(process.env), expected, target.arch, signatureCache))
+      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'sign:primary-native', () => signMacOSRuntime(join(RUNTIME_ROOT, 'primary-runtime'), resolveDesktopAppId(process.env), expected, target.arch, signatureCache))
     }
     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:manifests', () => prepareRuntimeManifests(DSH_OUTPUT_ROOT))
     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:primary-smoke', async () => smokePrimaryRuntime(join(RUNTIME_ROOT, 'primary-runtime')))
@@ -166,7 +172,10 @@ async function main(): Promise<void> {
       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:verify-after-smoke', () => verifyDesktopRuntime(DSH_OUTPUT_ROOT, release.version, target))
     }
   } catch (error) {
-    rmSync(DSH_OUTPUT_ROOT, { recursive: true, force: true })
+    // Report the preparation failure even when this teardown loses a race with Finder.
+    await removeTree(DSH_OUTPUT_ROOT).catch((removal: unknown) => {
+      process.stderr.write(`desktop runtime: cleanup of ${DSH_OUTPUT_ROOT} failed: ${String(removal)}\n`)
+    })
     throw error
   } finally {
     let cleaned = false
@@ -175,7 +184,13 @@ async function main(): Promise<void> {
       finally { rmSync(PNPM_BUILD_STATE, { recursive: true, force: true }) }
       cleaned = true
     }
-    try { await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cleanup', async () => cleanup()) }
+    try {
+      await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cleanup', async () => {
+        await removeTree(BUILD_ROOT)
+        await removeTree(PNPM_BUILD_STATE)
+        cleaned = true
+      })
+    }
     finally { if (!cleaned) cleanup() }
   }
 }
