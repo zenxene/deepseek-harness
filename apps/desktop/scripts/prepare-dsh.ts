@@ -2,9 +2,10 @@
 
 import { resolveMacOSSignatureCacheDirectory } from './macos-signature-cache-directory.mjs'
 import { packagingStep } from './packaging-step.mjs'
+import { removeTree } from './remove-tree.mjs'
 import { spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { delimiter, join, relative, resolve } from 'node:path'
 import { desktopNodeEnvironment } from '../src/node-environment.ts'
@@ -118,8 +119,8 @@ async function main(): Promise<void> {
   try {
     console.log(`desktop runtime: pnpm store ${STORE_ROOT}`)
     await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:reset', async () => {
-      rmSync(DSH_OUTPUT_ROOT, { recursive: true, force: true })
-      rmSync(PNPM_BUILD_STATE, { recursive: true, force: true })
+      await removeTree(DSH_OUTPUT_ROOT)
+      await removeTree(PNPM_BUILD_STATE)
       mkdirSync(STORE_ROOT, { recursive: true })
     })
     const release = desktopRelease()
@@ -180,17 +181,20 @@ async function main(): Promise<void> {
       await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:verify-after-smoke', () => verifyDesktopRuntime(DSH_OUTPUT_ROOT, release.version, target))
     }
   } catch (error) {
-    rmSync(DSH_OUTPUT_ROOT, { recursive: true, force: true })
+    // Report the preparation failure even when this teardown loses a race with Finder.
+    await removeTree(DSH_OUTPUT_ROOT).catch((removal: unknown) => {
+      process.stderr.write(`desktop runtime: cleanup of ${DSH_OUTPUT_ROOT} failed: ${String(removal)}\n`)
+    })
     throw error
   } finally {
     let cleaned = false
-    const cleanup = (): void => {
-      try { rmSync(BUILD_ROOT, { recursive: true, force: true }) }
-      finally { rmSync(PNPM_BUILD_STATE, { recursive: true, force: true }) }
+    const cleanup = async (): Promise<void> => {
+      await removeTree(BUILD_ROOT)
+      await removeTree(PNPM_BUILD_STATE)
       cleaned = true
     }
     try { await packagingStep(process.env.DSH_DESKTOP_PACKAGING_RUN_DIR, 'runtime:cleanup', async () => cleanup()) }
-    finally { if (!cleaned) cleanup() }
+    finally { if (!cleaned) await cleanup() }
   }
 }
 

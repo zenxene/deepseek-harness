@@ -64,6 +64,9 @@ function runtimeFiles(root: string): { path: string; name: string }[] {
       const path = join(directory, entry.name)
       const name = relative(root, path).split(sep).join('/')
       if (name === DESKTOP_RUNTIME_FILE) continue
+      // Finder adds .DS_Store to any directory it opens, including a sealed runtime tree, while
+      // electron-builder's matcher omits dotfiles from the archive; neither half may enter inventory.
+      if (entry.isFile() && entry.name === '.DS_Store') continue
       if (entry.isDirectory()) visit(path)
       else if (entry.isFile()) files.push({ path, name })
       else throw new Error(`desktop runtime: unsupported filesystem entry ${name}`)

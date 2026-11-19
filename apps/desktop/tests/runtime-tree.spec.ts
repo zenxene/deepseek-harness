@@ -54,6 +54,14 @@ it.each(['changed', 'same-size', 'extra', 'missing'])('checks %s runtime bytes o
   expect(readDesktopRuntime(dsh)).toEqual(before)
   await expect(verifyDesktopRuntime(dsh, '1.0.0')).rejects.toThrow(/integrity/u)
 })
+it('excludes Finder .DS_Store written into the runtime tree after sealing', async () => {
+  const dsh = join(fixture(), 'dsh')
+  const before = readDesktopRuntime(dsh)
+  writeFileSync(join(dsh, '.DS_Store'), 'finder')
+  writeFileSync(join(dsh, 'node_modules', '.DS_Store'), 'finder')
+  expect(readDesktopRuntime(dsh)).toEqual(before)
+  await expect(verifyDesktopRuntime(dsh, '1.0.0')).resolves.toEqual(before)
+})
 it('rejects filesystem links and incompatible targets', async () => {
   const dsh = join(fixture(), 'dsh')
   await expect(verifyDesktopRuntime(dsh, '1.0.0', { platform: process.platform, arch: 'wrong' })).rejects.toThrow(/incompatible/u)
