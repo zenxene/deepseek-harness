@@ -424,12 +424,27 @@ describe('DockSurface', () => {
     act(() => { observer.fire() })
     expect(onRoom).toHaveBeenCalledTimes(readings)
 
-    // The column narrowed: every pane loses the room for a row split.
+    // A final resize arriving during a slide must be measured after it settles,
+    // even when the observer sends no further event.
+    const frames: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => frames.push(callback))
+    const cancel = vi.fn()
+    vi.stubGlobal('cancelAnimationFrame', cancel)
+    document.body.setAttribute('data-animating', '')
+    onTestFinished(() => { document.body.removeAttribute('data-animating') })
     paneWidth = 208
     act(() => { observer.fire() })
+    expect(onRoom).toHaveBeenCalledTimes(readings)
+    act(() => { frames.shift()!(0) })
+    expect(onRoom).toHaveBeenCalledTimes(readings)
+    document.body.removeAttribute('data-animating')
+    act(() => { frames.shift()!(0) })
     expect(onRoom).toHaveBeenLastCalledWith(new Map(panes.map(id => [id, { row: false, column: true }])))
+    document.body.setAttribute('data-animating', '')
+    act(() => { observer.fire() })
     unmount()
     expect(observer.disconnect).toHaveBeenCalledTimes(1)
+    expect(cancel).toHaveBeenCalledTimes(1)
   })
 
   // The room reading must not flip with the hidden control's own footprint:

@@ -1,12 +1,9 @@
 /**
  * Sidebar shell: column geometry and global panel navigation.
- * Collapse is a slide plus crossfade:
- * content freezes at its expanded width (inline style) and fades out in place
- * while the sliding column (AppFrame grid tracks) clips it — nothing reflows
- * mid-slide. At settle the wide-only content unmounts and the upper
- * controls enter the 56px rail from the same horizontal offset (one icon each,
- * same top-down order) on one fade that ends with the slide. The bottom-pinned
- * settings control only fades. The workspace/session browsing region between
+ * The frame clips retained expanded content to zero width on collapse;
+ * hidden content stays inert, and the frame owns its resident toggle.
+ * An explicit compact width retains the standalone rail presentation.
+ * The workspace/session browsing region between
  * global panel rows and the foot is the `sidebar.workspaces` registrant's,
  * and the foot holds `sidebar.settings` plus `sidebar.footer.action`; the shell
  * hands them the wide flag (plus an expand request callback for the browser).
@@ -182,7 +179,8 @@ export function SidebarRoot({
     return () => { window.clearTimeout(timer) }
   }, [collapsed, drawer])
   const windowsTitlebar = document.documentElement.hasAttribute('data-windows-titlebar')
-  const wide = drawer || (windowsTitlebar ? !collapsed : !collapsed || !settled)
+  const hiddenColumn = !drawer && width === 0 && !windowsTitlebar
+  const wide = hiddenColumn || drawer || (windowsTitlebar ? !collapsed : !collapsed || !settled)
   const [scrollHandoff] = useState(createScrollHandoff)
   const sectionHookContext = useMemo<SidebarSectionHookContext>(
     () => ({ useSectionScroller: scrollHandoff.useSectionScroller }), [scrollHandoff],
@@ -217,11 +215,11 @@ export function SidebarRoot({
     const controlled = sidebarFocus.current?.getAttribute('aria-controls')?.split(/\s+/) ?? []
     const ownsMenuFocus = controlled.some(id => document.getElementById(id)?.contains(document.activeElement))
     if (sidebarFocus.current !== document.activeElement && !ownsMenuFocus) return
-    const opener = drawer
+    const opener = drawer || hiddenColumn
       ? column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
       : column.current?.querySelector<HTMLElement>('[data-sidebar-toggle]')
     if (opener != null && !isBehindModal(opener)) focusWithoutRing(opener, { preventScroll: true })
-  }, [drawer, collapsed])
+  }, [drawer, collapsed, hiddenColumn])
   const [pointerInside, setPointerInside] = useState(false)
   // Inside is decided by the column's BOX, not by DOM containment, for every
   // pointer move that reaches the column. ui-settings renders its
@@ -286,16 +284,17 @@ export function SidebarRoot({
       tabIndex={drawer ? -1 : undefined}
       className={clsx(
         css.root, !wide && css.collapsed, !wide && animateRail.current && css.railIn,
-        !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
+        !hiddenColumn && !drawer && collapsed && wide && css.fading, !pointerInside && css.quietBars,
       )}
-      style={wide ? { width: !drawer && collapsed ? lastWideWidth.current : width } : undefined}
+      style={wide ? { width: hiddenColumn
+        ? lastWideWidth.current || 'var(--dsh-sidebar-expanded-width)'
+        : !drawer && collapsed ? lastWideWidth.current : width } : undefined}
       onPointerEnter={trackPointer}
       onPointerMove={trackPointer}
       onPointerLeave={() => { setPointerInside(false) }}
     >
-      {/* macOS hiddenInset titlebar: the strip shares the row with the
-          traffic lights and keeps the toggle at the sidebar's top-right. */}
-      {darwinDesktop && <div className={css.topStrip} data-window-drag>{toggle}</div>}
+      {/* Reserve the resident frame controls above the brand. */}
+      {(darwinDesktop || !drawer && !windowsTitlebar) && <div className={css.topStrip} data-window-drag>{darwinDesktop && toggle}</div>}
       <div className={css.logoRow} data-window-drag>
         {/* Expanded, the brand doubles as a New Session shortcut while the
             access snapshot allows `session/create` — except on

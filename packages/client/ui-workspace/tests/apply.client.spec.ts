@@ -178,7 +178,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   }
 }
 
-type HoleName = 'sidebar.workspaces' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay'
+type HoleName = 'sidebar.workspaces' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay' | 'settings.general.item' | 'shell.context'
 
 const MENU_ITEM = 'sidebar.workspaces.session.menu.item'
 const ROW_ACTION = 'sidebar.workspaces.session.row.action'
@@ -187,7 +187,7 @@ type RowListName = typeof MENU_ITEM | typeof ROW_ACTION | 'shell.overlay'
 /** Declare any subset of the holes with a single root registration ('root' is a single slot); the overlay is a list. */
 function declare(slots: SlotRegistry, ...names: HoleName[]): () => void {
   const children = Object.fromEntries([...names, 'contextMenu.content', 'contextMenu.icon'].map(name => [
-    name, { kind: name === 'shell.overlay' ? 'list' : name.startsWith('contextMenu.') ? 'keyed' : 'single', scope: 'root',
+    name, { kind: name === 'shell.overlay' || name === 'settings.general.item' ? 'list' : name.startsWith('contextMenu.') ? 'keyed' : 'single', scope: 'root',
       ...name === 'contextMenu.icon' ? { inline: true } : {},
       ...name === 'sidebar.workspaces' ? { inject: SECTION_INJECT } : {} },
   ]))
@@ -1076,4 +1076,26 @@ it('captures Workspace menu requests, rechecks mutable access, and withdraws reg
   await pending.ready
   await fiber.dispose()
   expect(pending.source.getSnapshot()).toEqual([])
+})
+
+
+it('registers Workspace preferences and toolbar against the same store after late slot declarations', async () => {
+  const b = await bench()
+  onTestFinished(() => b.ctx.fiber.dispose())
+  await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
+  const stop = declare(b.slots, 'sidebar.workspaces', 'shell.context', 'settings.general.item')
+  const setting = b.slots.entries('settings.general.item').find(row => row.options.id === 'workspace-navigation')!
+  const toolbar = b.slots.entries('shell.context')[0]!
+  expect(setting).toBeDefined()
+  expect(setting.store).toBe(toolbar.store)
+  const view = viewInstance(b.slots)
+  for (const mode of ['sidebar', 'switcher', 'tabs'] as const) {
+    view.actions.setNavigationMode(mode)
+    expect(view.getSnapshot().navigationMode).toBe(mode)
+  }
+  stop()
+  expect(b.slots.entries('settings.general.item')).toHaveLength(0)
+  declare(b.slots, 'sidebar.workspaces', 'shell.context', 'settings.general.item')
+  expect(b.slots.entries('settings.general.item').map(row => row.options.id)).toEqual(['workspace-navigation'])
+  expect(viewInstance(b.slots)).toBe(view)
 })

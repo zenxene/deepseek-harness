@@ -67,6 +67,12 @@ interface ChromeRow {
 
 const CHROME_ROWS: readonly ChromeRow[] = [
   {
+    file: WINDOWS_CAPTION,
+    selector: '.contextSeat',
+    markup: 'client/ui-layout/src/client/AppFrame.tsx',
+    height: ['height', 'var(--dsh-shell-toolbar-height)'],
+  },
+  {
     file: 'client/ui-settings-account/src/client/OnboardingSurface.module.css',
     selector: '.dragBand',
     markup: 'client/ui-settings-account/src/client/OnboardingSurface.tsx',

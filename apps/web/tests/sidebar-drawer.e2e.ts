@@ -6,19 +6,16 @@ import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
 import { compareOrRefreshGolden, launchWebScaffold, seedSession, watchConsole, webSnapshotMode } from './scaffold.ts'
 
-/** A returning rail uses its compact layout without wide-content or icon-entry animations. */
-async function assertCompactRail(sidebar: Locator): Promise<void> {
-  expect(await sidebar.getByRole('button', { name: 'New session', exact: true }).count()).toBe(1)
+/** Returning from a closed drawer keeps the docked column hidden and its content mounted. */
+async function assertHiddenColumn(sidebar: Locator): Promise<void> {
+  expect(await sidebar.getByRole('button', { name: 'New session', exact: true, includeHidden: true }).count()).toBe(2)
   expect(await sidebar.evaluate((el) => {
-    const root = el.firstElementChild!
+    const column = el.parentElement!
     return {
-      fits: root.getBoundingClientRect().width <= el.parentElement!.getBoundingClientRect().width,
-      animations: root.getAnimations({ subtree: true })
-        .filter((animation): animation is CSSAnimation =>
-          animation instanceof CSSAnimation && /wide-in|rail-in|rail-fade-in/.test(animation.animationName))
-        .map(animation => animation.animationName),
+      width: column.getBoundingClientRect().width,
+      inert: column.hasAttribute('inert'),
     }
-  })).toEqual({ fits: true, animations: [] })
+  })).toEqual({ width: 0, inert: true })
 }
 
 it.each(['light', 'dark'] as const)('keeps the macOS drawer opaque and excludes inert content from window drag regions in %s mode', async (colorScheme) => {
@@ -85,7 +82,7 @@ it.each(['light', 'dark'] as const)('keeps the macOS drawer opaque and excludes 
   }
 })
 
-it('hides a collapsed rail immediately when it becomes a drawer', async () => {
+it('keeps a collapsed column hidden across the drawer breakpoint', async () => {
   const scaffold = await launchWebScaffold({
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
   })
@@ -97,7 +94,7 @@ it('hides a collapsed rail immediately when it becomes a drawer', async () => {
       await page.getByRole('button', { name: 'Open sidebar', exact: true }).waitFor()
       const sidebar = page.locator('[data-slot="sidebar"]')
       const sidebarColumn = sidebar.locator('..')
-      await expect.poll(async () => (await sidebarColumn.boundingBox())?.width).toBe(56)
+      await expect.poll(async () => (await sidebarColumn.boundingBox())?.width).toBe(0)
       await sidebarColumn.evaluate((el) => {
         el.parentElement!.style.setProperty('--ds-transition-duration-slow', '100s')
       })
@@ -111,7 +108,7 @@ it('hides a collapsed rail immediately when it becomes a drawer', async () => {
       expect(state).toEqual({ visibility: 'hidden', transitions: [] })
       await page.setViewportSize({ width: 768, height: 844 })
       await page.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
-      await assertCompactRail(sidebar)
+      await assertHiddenColumn(sidebar)
       await page.setViewportSize({ width: 767, height: 844 })
       await page.locator('[data-sidebar-drawer]').waitFor()
       await page.getByRole('button', { name: 'Open sidebar', exact: true }).click()
@@ -130,7 +127,7 @@ it('hides a collapsed rail immediately when it becomes a drawer', async () => {
       })
       await page.setViewportSize({ width: 768, height: 844 })
       await page.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
-      await assertCompactRail(sidebar)
+      await assertHiddenColumn(sidebar)
     } finally {
       await browser.close()
     }
@@ -395,7 +392,7 @@ it('overlays the conversation and closes after navigation without losing its sid
 
       await page.setViewportSize({ width: 768, height: 844 })
       await expect.poll(() => frame.count()).toBe(0)
-      await expect.poll(async () => Math.round((await main.boundingBox())!.width)).toBe(696)
+      await expect.poll(async () => Math.round((await main.boundingBox())!.width)).toBe(768)
       await page.setViewportSize({ width: 767, height: 844 })
       await expect.poll(() => frame.count()).toBe(1)
 
@@ -590,7 +587,7 @@ it('overlays the conversation and closes after navigation without losing its sid
         await pointerPage.setViewportSize({ width: 768, height: 844 })
         await pointerPage.locator('[data-sidebar-drawer]').waitFor({ state: 'detached' })
         const pointerSidebar = pointerPage.locator('[data-slot="sidebar"]')
-        await expect.poll(() => pointerSidebar.getByRole('button', { name: 'New session', exact: true }).count()).toBe(1)
+        await expect.poll(() => pointerSidebar.getByRole('button', { name: 'New session', exact: true, includeHidden: true }).count()).toBe(2)
         const railToggle = pointerPage.locator('[data-shell-toolbar]').getByRole('button', { name: 'Open sidebar', exact: true })
         expect(await railToggle.evaluate(el => el === document.activeElement)).toBe(true)
       } finally {
@@ -603,8 +600,8 @@ it('overlays the conversation and closes after navigation without losing its sid
         'open: main geometry retained; background inert; no resize handle',
         'close: Session navigation, Plugins navigation, mask and Escape',
         'retained: sidebar DOM and opener focus',
-        '768px: 56px rail; main width 696px; drawer focus transfers to the toolbar toggle',
-        'breakpoint motion: collapsed rail hides immediately and returns compact without crossfades; expanded sidebar and explicit toggles retain their slides',
+        '768px: zero-width sidebar; main width 768px; drawer focus transfers to the resident toggle',
+        'breakpoint motion: collapsed column stays hidden without crossfades; expanded sidebar and explicit toggles retain their slides',
         '767px: hidden drawer; main width 751px; no page overflow',
         'global panels: content starts below the 40px toolbar without extra top padding',
         'tooltips: sidebar and workspace controls escape the drawer and fit the viewport',

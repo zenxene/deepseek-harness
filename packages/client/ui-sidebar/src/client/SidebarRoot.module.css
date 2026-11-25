@@ -26,9 +26,7 @@
   --dsh-scrollbar-thumb-hover: var(--dsw-alias-scrollbar-hover-l2);
 }
 
-:global([data-animating]:not([data-dragging])) .root {
-  transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
-}
+/* The frame alone animates the sidebar width; its content stays at its expanded size. */
 
 /* macOS desktop: the AppFrame column owns the translucent sidebar tint; an
    opaque fill here would sit on top of it and block the window vibrancy. */
@@ -882,4 +880,9 @@
   .root.quietBars {
     transition-duration: 0s;
   }
+}
+
+/* Docked navigation uses the resident frame control; drawers own their modal close control. */
+:global([data-sidebar-resident-controls]) .root:not([role='dialog']) .toggle {
+  display: none;
 }

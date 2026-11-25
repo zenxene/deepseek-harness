@@ -210,12 +210,26 @@ function Surface({
   useEffect(() => {
     const root = surface.current
     if (root === null || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(() => {
-      if (root.closest('[data-sidebar-right-opening], [data-animating]')) return
+    let pending: number | undefined
+    const measureWhenSettled = (): void => {
+      pending = undefined
+      if (root.closest('[data-sidebar-right-opening], [data-animating]')) {
+        pending = requestAnimationFrame(measureWhenSettled)
+        return
+      }
       remeasure()
+    }
+    const observer = new ResizeObserver(() => {
+      if (pending !== undefined) return
+      measureWhenSettled()
     })
     observer.observe(root)
-    return () => { observer.disconnect() }
+    // A surface mounted during a slide also needs its first settled measurement.
+    measureWhenSettled()
+    return () => {
+      observer.disconnect()
+      if (pending !== undefined) cancelAnimationFrame(pending)
+    }
   }, [remeasure])
 
   /** Why a pane cannot split right now: the budget first, then its own width. */

@@ -1,4 +1,4 @@
-/** Window-chrome controls for the fully hidden sidebar (frame shell.leading seat). */
+/** Resident sidebar controls in the frame shell.leading seat. */
 import {
   IconNewChatOutlineRegular, IconPanelLeftOutlineRegular, Tooltip,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -15,35 +15,37 @@ export type HeaderLeadingControlsProps =
   & PropsLocale<'sidebar'>
 
 /**
- * Sidebar-open and New Session controls in the frame's window-chrome seat.
- * The frame mounts this seat for hidden sidebars and owns its placement.
- * Web shows only the sidebar opener; Desktop also retains New Session.
+ * Sidebar toggle and New Session controls in the frame's window-chrome seat.
+ * The frame retains this seat across sidebar states and owns its placement.
+ * Web shows only the toggle; Desktop adds New Session while collapsed.
  * @param props - Injected sidebar actions, the global access Hook, and the sidebar locale seat.
  * @returns the sidebar toggle, plus New Session on Desktop while access allows `session/create`.
  */
 export function HeaderLeadingControls({
-  toggleSidebar, startSession, trackEntryClick, useRemoteAccess, useShortcuts, t,
+  collapsed = true, toggleSidebar, startSession, trackEntryClick, useRemoteAccess, useShortcuts, t,
 }: HeaderLeadingControlsProps) {
   // A page whose access snapshot excludes starting a Session keeps only the sidebar toggle here.
   const canStartSession = useRemoteAccess('session/create')
   const desktop = document.documentElement.hasAttribute('data-platform')
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
+  const label = t(collapsed ? 'toggle.open' : 'toggle.collapse')
   return (
     <div className={css.controls}>
-      <Tooltip label={t('toggle.open')} shortcutKeys={shortcut?.keys} delayMs={500}>
+      <Tooltip label={label} shortcutKeys={shortcut?.keys} delayMs={500}>
         <button
           data-sidebar-opener
           type="button"
           className={css.iconButton}
-          aria-label={t('toggle.open')}
+          aria-label={label}
+          aria-expanded={!collapsed}
           aria-keyshortcuts={shortcut?.aria}
           onClick={() => { toggleSidebar() }}
         >
           <IconPanelLeftOutlineRegular size={16} />
         </button>
       </Tooltip>
-      {desktop && canStartSession && (
+      {desktop && collapsed && canStartSession && (
         <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500}>
           <button
             type="button"

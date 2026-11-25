@@ -176,9 +176,8 @@
   border-left: none;
 }
 
-/* Published while the shell.leading seat is mounted (same condition as the
-   TSX mount: darwin with the sidebar collapsed — the collapse that hides the
-   column entirely): the inline band the window chrome occupies, measured from
+/* A hidden macOS column exposes the resident shell.leading seat over the main
+   panel. Reserve the inline band the window chrome occupies, measured from
    the frame's left edge — traffic lights to x 68, controls at x 88
    (28 + 8 + 28), then 8px of air. Main panels whose content reaches the
    top-left corner pad by this. */
@@ -378,4 +377,35 @@
 
 .overlayLayer > * {
   pointer-events: auto;
+}
+
+/* Ordinary Web navigation survives a fully hidden sidebar. */
+:global(html:not([data-platform]):not([data-windows-titlebar])) .frame[data-sidebar-collapsed] {
+  --dsh-frame-leading-clearance: 48px;
+}
+
+:global(html:not([data-platform='darwin']):not([data-windows-titlebar])) .leadingSeat {
+  left: 12px;
+}
+
+:global(html[data-platform]:not([data-platform='darwin']):not([data-windows-titlebar])) .frame[data-sidebar-collapsed] {
+  --dsh-frame-leading-clearance: 84px;
+}
+
+:global(html:not([data-windows-titlebar])) .frame[data-sidebar-collapsed] .centerCol {
+  border-left: none;
+}
+
+.contextSeat {
+  display: flex;
+  align-items: center;
+  flex: none;
+  min-width: 0;
+  height: var(--dsh-shell-toolbar-height);
+  padding-inline: max(20px, var(--dsh-frame-leading-clearance, 0px)) 20px;
+  box-sizing: border-box;
+}
+
+.contextSeat:not(:has([data-workspace-navigation='switcher'], [data-workspace-navigation='tabs'])) {
+  display: none;
 }

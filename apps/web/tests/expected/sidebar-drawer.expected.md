@@ -2,8 +2,8 @@
 open: main geometry retained; background inert; no resize handle
 close: Session navigation, Plugins navigation, mask and Escape
 retained: sidebar DOM and opener focus
-768px: 56px rail; main width 696px; drawer focus transfers to the toolbar toggle
-breakpoint motion: collapsed rail hides immediately and returns compact without crossfades; expanded sidebar and explicit toggles retain their slides
+768px: zero-width sidebar; main width 768px; drawer focus transfers to the resident toggle
+breakpoint motion: collapsed column stays hidden without crossfades; expanded sidebar and explicit toggles retain their slides
 767px: hidden drawer; main width 751px; no page overflow
 global panels: content starts below the 40px toolbar without extra top padding
 tooltips: sidebar and workspace controls escape the drawer and fit the viewport

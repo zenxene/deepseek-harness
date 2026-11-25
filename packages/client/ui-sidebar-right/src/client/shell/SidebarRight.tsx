@@ -335,6 +335,11 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
   } else if (opening && !panel.active) {
     setOpening(false)
   }
+  useEffect(() => {
+    if (!opening) return
+    const timer = setTimeout(() => { setOpening(false) }, 600)
+    return () => { clearTimeout(timer) }
+  }, [opening])
   return (
     <div
       ref={panelRef}
@@ -350,7 +355,9 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       data-sidebar-right-opening={opening || undefined}
       onTransitionEnd={opening ? (event) => {
         const prop = event.propertyName
-        if (!prop || prop === 'transform') {
+        if ((!prop || prop === 'transform') && event.target instanceof HTMLElement
+          && event.target.matches("[data-dockkit-host='dock'], [data-dockkit-empty], [data-dockkit-divider]")
+          && event.target.closest('[data-sidebar-right-panel]') === event.currentTarget) {
           setOpening(false)
         }
       } : undefined}
