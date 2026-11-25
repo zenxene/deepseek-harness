@@ -5,7 +5,7 @@
   height: 100%;
   box-sizing: border-box;
   overflow: hidden;
-  background: var(--dsw-alias-bg-base);
+  background: var(--dsw-specific-sidebar-fill);
 }
 
 /* Only discrete collapse/expand and fold changes ease the tracks (the TSX holds
@@ -62,7 +62,6 @@
   min-width: 0;
   overflow: hidden;
   background: var(--dsw-specific-sidebar-fill);
-  border-right: 0.5px solid var(--dsw-alias-border-l3);
 }
 
 .centerCol {
@@ -72,6 +71,17 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  background: var(--dsw-alias-bg-base);
+}
+
+:global(html:not([data-windows-titlebar])) .frame:not([data-sidebar-drawer]) .centerCol {
+  border-left: 0.5px solid var(--dsw-alias-border-l3);
+}
+
+/* Only the exposed sidebar join is rounded; adjoining content panes stay flush. */
+.frame:not([data-sidebar-drawer]):not([data-sidebar-collapsed]) .centerCol {
+  border-radius: var(--dsw-radius-md) 0 0 var(--dsw-radius-md);
+  corner-shape: round;
 }
 
 .mainPanel {
@@ -267,6 +277,7 @@
   position: relative;
   min-width: 0;
   overflow: visible;
+  background: var(--dsw-alias-bg-base);
 }
 
 .frame[data-sidebar-drawer] {
