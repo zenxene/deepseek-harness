@@ -18,7 +18,7 @@
   "mode": "push",
   "panelContentWidth": 756,
   "panelOuterWidth": 756,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [],
   "panes": [
@@ -66,7 +66,7 @@
   "mode": "fullscreen",
   "panelContentWidth": 1681,
   "panelOuterWidth": 1681,
-  "coversViewport": true,
+  "coversWorkArea": true,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -114,7 +114,7 @@
   "mode": "fullscreen",
   "panelContentWidth": 0,
   "panelOuterWidth": 0,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -162,7 +162,7 @@
   "mode": "push",
   "panelContentWidth": 0,
   "panelOuterWidth": 0,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 0,
   "expandedDirectories": [
     "workspace"
@@ -199,7 +199,7 @@
   "mode": "fullscreen",
   "panelContentWidth": 1681,
   "panelOuterWidth": 1681,
-  "coversViewport": true,
+  "coversWorkArea": true,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -247,7 +247,7 @@
   "mode": "push",
   "panelContentWidth": 756,
   "panelOuterWidth": 756,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [
     "workspace"
@@ -284,7 +284,7 @@
   "mode": "push",
   "panelContentWidth": 756,
   "panelOuterWidth": 756,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 8,
   "expandedDirectories": [],
   "panes": [
@@ -332,7 +332,7 @@
   "mode": "push",
   "panelContentWidth": 0,
   "panelOuterWidth": 0,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -380,7 +380,7 @@
   "mode": "push",
   "panelContentWidth": 0,
   "panelOuterWidth": 0,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -428,7 +428,7 @@
   "mode": "fullscreen",
   "panelContentWidth": 768,
   "panelOuterWidth": 768,
-  "coversViewport": true,
+  "coversWorkArea": true,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [
@@ -476,7 +476,7 @@
   "mode": "push",
   "panelContentWidth": 0,
   "panelOuterWidth": 0,
-  "coversViewport": false,
+  "coversWorkArea": false,
   "resizeHandleWidth": 0,
   "expandedDirectories": [],
   "panes": [

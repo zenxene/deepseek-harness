@@ -383,6 +383,41 @@ describe('SettingsPanel close paths', () => {
 })
 
 describe('SettingsPanel navigation', () => {
+  it('filters real navigation rows without replacing the active settings editor', () => {
+    mount()
+    openPanel()
+    fireEvent.click(screen.getByRole('button', { name: 'Models' }))
+    const search = screen.getByRole('searchbox', { name: 'Search settings' })
+    fireEvent.change(search, { target: { value: 'agent' } })
+    expect(screen.queryByRole('button', { name: 'General' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Agent presets' })).toBeTruthy()
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    fireEvent.change(search, { target: { value: 'unavailable section' } })
+    expect(screen.getByRole('status').textContent).toBe('No matching settings')
+    expect(screen.getByTestId('section-models')).toBeTruthy()
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    expect((search as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('button', { name: 'General' })).toBeTruthy()
+    fireEvent.keyDown(search, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('uses the shared fuzzy matcher and updates filtered contributed rows from the live directory', () => {
+    const f = mount()
+    openPanel()
+    const search = screen.getByRole('searchbox', { name: 'Search settings' })
+    fireEvent.change(search, { target: { value: 'mdl' } })
+    expect(screen.getByRole('button', { name: 'Models' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'General' })).toBeNull()
+    fireEvent.change(search, { target: { value: 'contributed' } })
+    expect(screen.getByRole('status').textContent).toBe('No matching settings')
+    f.bump([{ id: 'general', order: 0, label: 'General' }, { id: 'contributed', order: 30, label: 'Contributed tools' }])
+    fireEvent.click(screen.getByRole('button', { name: 'Contributed tools' }))
+    expect(screen.getByTestId('section-contributed')).toBeTruthy()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
   it('projects rows, marks the first active, and renders only that section', () => {
     mount()
     openPanel()

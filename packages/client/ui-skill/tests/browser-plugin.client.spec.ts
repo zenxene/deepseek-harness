@@ -1,4 +1,4 @@
-import { es, fr, de, ru, pt } from '../src/client/locales.ts'
+import { zh, en, ja, es, fr, de, ru, pt } from '../src/client/locales.ts'
 /**
  * ui-skill browser half: source and keyed toolview registration +
  * locale dictionaries + source duplicate-name proof +
@@ -28,6 +28,8 @@ import type { ClientSessionContext, InputTriggerSource } from '@deepseek-ai/dsh-
 import { apply, inject } from '../src/client/index.ts'
 import { SkillRow as SkillToolRow } from '../src/client/SkillRow.tsx'
 import { SkillReference, type SkillReferenceInjected } from '../src/client/SkillReference.tsx'
+import { SkillBrowser, SkillBrowserTitle, type SkillBrowserInjected } from '../src/client/SkillBrowser.tsx'
+import { SidebarRightTabRegistry } from '../../ui-sidebar-right/src/client/tab-registry.ts'
 import { UserTextRegistry } from '../../ui-conversation/src/client/conversation/user-text-registry.ts'
 
 type SkillRow = { name: string; description: string; whenToUse?: string; path?: string; modelInvocable?: boolean }
@@ -52,6 +54,8 @@ function providePresentation(ctx: Context): PresentationCapture {
     children: {
       'tool.call.toolview': { kind: 'keyed', scope: 'session' },
       'conversation.user.text.node': { kind: 'keyed', scope: 'session', inline: true },
+      'sidebar.right.pane.tab': { kind: 'keyed', scope: 'session' },
+      'sidebar.right.pane.tab.title': { kind: 'keyed', scope: 'session' },
     },
   } as never, () => null)
   const capture: PresentationCapture = {
@@ -141,39 +145,7 @@ describe('apply', () => {
     expect(entry?.locale).toBe('skill')
     expect(entry?.component).toBe(SkillToolRow)
     expect(presentation.dictionaries).toEqual([{
-      namespace: 'skill', dictionaries: {
-        es, fr, de, ru, pt,
-        zh: {
-          'row.title': '加载技能',
-          'row.running': '正在加载 skill',
-          'row.preparing': '准备加载技能',
-          'row.failed': 'skill 加载失败',
-          'row.stopped': 'skill 加载已中止',
-          'row.instructions': '说明',
-          'row.inspect': '查看',
-          'menu.userOnly': '仅用户',
-        },
-        en: {
-          'row.title': 'Skill',
-          'row.running': 'Loading skill',
-          'row.preparing': 'Preparing to load a skill',
-          'row.failed': 'Skill load failed',
-          'row.stopped': 'Skill load stopped',
-          'row.instructions': 'Instructions',
-          'row.inspect': 'Inspect',
-          'menu.userOnly': 'user-only',
-        },
-        ja: {
-          'row.title': 'スキル',
-          'row.running': 'スキルを読み込み中',
-          'row.preparing': 'スキルの読み込みを準備中',
-          'row.failed': 'スキルの読み込みに失敗しました',
-          'row.stopped': 'スキルの読み込みが停止しました',
-          'row.instructions': '手順',
-          'row.inspect': '詳細を確認',
-          'menu.userOnly': 'ユーザー専用',
-        },
-      },
+      namespace: 'skill', dictionaries: { zh, en, ja, es, fr, de, ru, pt },
     }])
   })
 
@@ -489,6 +461,84 @@ describe('user-only marking', () => {
       { name: 'shared-skill', description: 'both surfaces' },
       { name: 'user-only-skill', description: '仅用户 · user surface only' },
     ])
+  })
+})
+
+async function browserFor(b: Awaited<ReturnType<typeof bench>>, sessionId = sid('s1')) {
+  const tabs = new SidebarRightTabRegistry(b.ctx)
+  b.ctx.provide('sidebarRightTabs', tabs)
+  const canInsertReferences = vi.fn(() => true)
+  const focus = vi.fn()
+  const requestDraftInitialization = vi.fn(() => 'applied' as const)
+  const inputFor = vi.fn(() => ({ canInsertReferences, focus }))
+  b.ctx.provide('conversation', { input: { for: inputFor, requestDraftInitialization } } as never)
+  await vi.waitFor(() => { expect(b.presentation.slots.entries('sidebar.right.pane.tab')).toHaveLength(1) })
+  const entry = b.presentation.slots.entries('sidebar.right.pane.tab')[0]
+  expect(entry?.component).toBe(SkillBrowser)
+  expect(b.presentation.slots.entries('sidebar.right.pane.tab.title')[0]?.component).toBe(SkillBrowserTitle)
+  if (entry?.inject === undefined) throw new Error('Skill browser injector missing')
+  const injectBrowser = entry.inject as (...params: InjectParams<'sidebar.right.pane.tab', undefined>) => Pick<SkillBrowserInjected, keyof SkillBrowserInjected>
+  return { tabs, injected: injectBrowser(sessionId), canInsertReferences, focus, requestDraftInitialization, inputFor }
+}
+
+describe('Session skill discovery', () => {
+  it('shares the slash cache, publishes invalidation, and removes its tab with the plugin', async () => {
+    const { list, payloads } = countingList()
+    const b = await bench(list)
+    await b.source.candidates(proj('s1'), req(''))
+    const { injected, tabs } = await browserFor(b)
+    expect(tabs.get('skills')?.guide?.[0]?.title()).toBe('browser.title')
+    expect(injected.hooks.catalog.getSnapshot()).toEqual({ status: 'ready', entries: CATALOG })
+    const listener = vi.fn()
+    const dispose = injected.hooks.catalog.subscribe(listener)
+    injected.loadCatalog()
+    await Promise.resolve()
+    expect(payloads).toHaveLength(1)
+    b.remote.emit('agent-preset/selected', [sid('s1'), 'minimal'])
+    expect(injected.hooks.catalog.getSnapshot()).toEqual({ status: 'idle' })
+    expect(listener).toHaveBeenCalledTimes(1)
+    injected.loadCatalog()
+    expect(injected.hooks.catalog.getSnapshot()).toEqual({ status: 'loading' })
+    await b.source.candidates(proj('s1'), req(''))
+    expect(payloads).toHaveLength(2)
+    expect(injected.hooks.catalog.getSnapshot().status).toBe('ready')
+    dispose()
+    listener.mockClear()
+    await b.fiber.dispose()
+    expect(tabs.get('skills')).toBeUndefined()
+    expect(listener).not.toHaveBeenCalled()
+  })
+
+  it('appends to the addressed draft without sending, refuses stale entries and blocked inputs, and preserves file previews', async () => {
+    const b = await bench(listOk([{ name: 'review', description: 'Review', modelInvocable: true, path: '/skills/review/SKILL.md' }]))
+    await b.source.candidates(proj('second'), req(''))
+    const p = await browserFor(b, sid('second'))
+    expect(p.injected.addSkill('review')).toBe(true)
+    expect(p.requestDraftInitialization).toHaveBeenCalledWith(b.sessions.binding(sid('second')), {
+      prompt: '/review ', whenDraftExists: 'append',
+    })
+    expect(p.inputFor).toHaveBeenCalledWith(b.sessions.binding(sid('second'))?.ctx)
+    expect(p.focus).toHaveBeenCalledTimes(1)
+    p.canInsertReferences.mockReturnValueOnce(false)
+    expect(p.injected.addSkill('review')).toBe(false)
+    expect(p.injected.addSkill('missing')).toBe(false)
+    expect(p.requestDraftInitialization).toHaveBeenCalledTimes(1)
+    p.injected.previewSkill('review')
+    expect(b.openResource).toHaveBeenCalledWith('dsh-resource://file/session/second//skills/review/SKILL.md')
+    b.ctx.emit('connection/reset')
+    expect(p.injected.addSkill('review')).toBe(false)
+  })
+
+  it('exposes a failed catalog until an explicit retry and keeps children unqueried', async () => {
+    const b = await bench(vi.fn<ListFn>().mockRejectedValueOnce(new Error('offline')).mockImplementation(listOk(CATALOG)))
+    const { injected } = await browserFor(b)
+    injected.loadCatalog()
+    await vi.waitFor(() => { expect(injected.hooks.catalog.getSnapshot().status).toBe('error') })
+    injected.loadCatalog()
+    await vi.waitFor(() => { expect(injected.hooks.catalog.getSnapshot().status).toBe('ready') })
+    vi.spyOn(b.sessions, 'subagentAddress').mockReturnValue({ parentSessionId: sid('parent'), childSessionId: sid('s1'), mode: 'continuable' })
+    expect(injected.hooks.catalog.getSnapshot()).toEqual({ status: 'unavailable' })
+    expect(injected.addSkill('commit-helper')).toBe(false)
   })
 })
 

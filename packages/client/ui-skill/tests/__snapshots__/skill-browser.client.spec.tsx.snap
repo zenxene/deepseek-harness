@@ -1,0 +1,124 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`Session skill browser > keeps skill metadata, searches names and descriptions, and exposes only supported file previews 1`] = `
+<div>
+  <section
+    aria-label="Session skills"
+    class="_root_629daa"
+  >
+    <header
+      class="_header_629daa"
+    >
+      <h2>
+        Session skills
+      </h2>
+      <p>
+        Skills available in this session
+      </p>
+      <span
+        class="_wrap_759a2d"
+      >
+        <span
+          class="_icon_759a2d"
+        >
+          <svg
+            aria-hidden="true"
+            data-icon="dsw-icon-search-outline-regular"
+            height="16"
+            width="16"
+          >
+            <use
+              href="#dsw-icon-search-outline-regular"
+            />
+          </svg>
+        </span>
+        <input
+          aria-label="Search names, descriptions, or paths"
+          class="_input_759a2d"
+          placeholder="Search names, descriptions, or paths"
+          type="search"
+          value=""
+        />
+      </span>
+    </header>
+    <div
+      aria-busy="false"
+      class="_content_629daa"
+    >
+      <ul
+        class="_list_629daa"
+      >
+        <li
+          class="_entry_629daa"
+        >
+          <div
+            class="_identity_629daa"
+          >
+            <h3>
+              /
+              commit-helper
+            </h3>
+          </div>
+          <p>
+            Prepare a commit
+          </p>
+          <p
+            class="_path_629daa"
+          >
+            /skills/commit/SKILL.md
+          </p>
+          <div
+            class="_actions_629daa"
+          >
+            <button
+              class="_button_4d2f85 _outline_4d2f85 _sm_4d2f85"
+              type="button"
+            >
+              Add to composer
+            </button>
+            <button
+              class="_button_4d2f85 _ghost_4d2f85 _sm_4d2f85"
+              type="button"
+            >
+              Preview file
+            </button>
+          </div>
+        </li>
+        <li
+          class="_entry_629daa"
+        >
+          <div
+            class="_identity_629daa"
+          >
+            <h3>
+              /
+              code-review
+            </h3>
+            <span
+              class="_badge_629daa"
+            >
+              user-only
+            </span>
+          </div>
+          <p>
+            Inspect changes
+          </p>
+          <p>
+            Review branches
+          </p>
+          <div
+            class="_actions_629daa"
+          >
+            <button
+              class="_button_4d2f85 _outline_4d2f85 _sm_4d2f85"
+              type="button"
+            >
+              Add to composer
+            </button>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+</div>
+`;

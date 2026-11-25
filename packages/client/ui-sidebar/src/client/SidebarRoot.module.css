@@ -11,6 +11,7 @@
   --dsh-sidebar-row-padding: 12px;
   --dsh-sidebar-label-gap: 6px;
   --dsh-sidebar-paint-inset: 3px;
+  --dsh-sidebar-brand-start: 40px;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -193,9 +194,8 @@
   from { opacity: 0; }
 }
 
-/* macOS hiddenInset titlebar: the strip spans the column's top edge (negative
-   margins cancel the root padding) so it clears the traffic lights at
-   (16, 18). The strip marks itself `data-window-drag` in markup (SidebarRoot), so
+/* macOS hiddenInset titlebar: negative margins cancel the root padding.
+   The strip marks itself `data-window-drag` in markup (SidebarRoot), so
    its own run is the column's draggable geometry and no frame band has to match
    the strip's height; the toggle inside subtracts via the base.css rule. */
 .topStrip {
@@ -203,13 +203,10 @@
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  height: 52px;
+  height: var(--dsh-shell-toolbar-height);
   box-sizing: border-box;
   margin: -6px calc(-1 * var(--dsh-sidebar-inline-padding)) 0;
-  /* The 2px foot centres the 28px toggle at y 25, level with the collapsed
-     seat (ui-layout .leadingSeat, top 11) and the conversation title row, so
-     collapse/expand never shifts it vertically. */
-  padding: 0 12px 2px;
+  padding: 0 var(--dsh-shell-toolbar-edge);
 }
 
 :global(html[data-platform='darwin']:not([data-fullscreen])) .root:not(.collapsed) > .topStrip > .toggle {
@@ -222,11 +219,9 @@
   justify-content: flex-start;
 }
 
-/* The strip's full 52px foot leaves the wordmark too low; the content column
-   tucks 12px back under it, still clear of the toggle (28px control centered
-   in the strip ends at y 40). */
+/* Brand position is independent of platform toolbar height. */
 .topStrip + .logoRow {
-  margin-top: -12px;
+  margin-top: calc(var(--dsh-sidebar-brand-start) - var(--dsh-shell-toolbar-height));
 }
 
 /* Logo row: 8px vertical and leading padding, with no trailing padding or
@@ -235,7 +230,7 @@
    the shared entry translation is applied. macOS hiddenInset titlebar: the row
    is marked `data-window-drag` in markup (SidebarRoot), so ui-web base.css's
    single darwin rule carries the drag over its own box — below the top strip
-   (40–100px: the strip's 52px foot with the row's -12px tuck). The brand rides
+   (the logo starts at --dsh-sidebar-brand-start). The brand rides
    that box (SidebarRoot renders the wordmark as a plain span there, so the
    drag-row controls rule never subtracts it; only the local-build
    fallbacks opt out through .copyVersion); the dedicated New

@@ -478,7 +478,8 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     inject: (sessionId: SessionId | undefined): ComposerBarInjected => {
       if (sessionId === undefined) {
         return {
-          registerFileIntake: fileIntake,
+          registerFileIntake: fileIntake.register,
+          isFileDropTarget: fileIntake.isDropTarget,
           keyboard: undefined,
           addFiles: undefined,
           removeAttachment: undefined,
@@ -502,7 +503,8 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       const inputTriggers = inputHub.inputTriggers(sessionId)
       const bridge = hostPathBridge()
       return {
-        registerFileIntake: fileIntake,
+        registerFileIntake: fileIntake.register,
+        isFileDropTarget: fileIntake.isDropTarget,
         keyboard: shell,
         addFiles: (files, directories = new Set()) => {
           if (sessions.binding(sessionId) === undefined) return t('file.sessionUnavailable')

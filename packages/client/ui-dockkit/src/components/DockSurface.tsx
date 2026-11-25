@@ -201,12 +201,19 @@ function Surface({
       setFits(current => sameFits(current, next) ? current : next)
     })
   }, [withSurface, hideSplitWhenBlocked])
-  useLayoutEffect(() => { remeasure() })
+  useLayoutEffect(() => {
+    const root = surface.current
+    if (root?.closest('[data-sidebar-right-opening], [data-animating]')) return
+    remeasure()
+  })
   useEffect(() => { onRoom?.(fits) }, [fits, onRoom])
   useEffect(() => {
     const root = surface.current
     if (root === null || typeof ResizeObserver === 'undefined') return undefined
-    const observer = new ResizeObserver(() => { remeasure() })
+    const observer = new ResizeObserver(() => {
+      if (root.closest('[data-sidebar-right-opening], [data-animating]')) return
+      remeasure()
+    })
     observer.observe(root)
     return () => { observer.disconnect() }
   }, [remeasure])

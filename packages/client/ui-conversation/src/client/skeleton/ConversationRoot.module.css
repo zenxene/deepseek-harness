@@ -14,34 +14,32 @@
   isolation: isolate;
 }
 
-/* 76px with its rule: the height of the Sidebar's tab strip and header row
-   (ui-dockkit `.tabStrip` 38px + the pane header's 38px), so the two rules
-   meet at the column edge. The rows add up to it — 10px top inset, the 30px
-   title row, the tab strip's 10px margin, and a 25px view row. When the views
-   and the More launcher do not fit on one row, the row wraps and the header
-   grows past 76px. */
+/* The title band shares the resource tab strip's platform height. Optional
+   conversation views retain a separate wrapping row below that band. */
 .header {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   flex: none;
   box-sizing: border-box;
-  min-height: 76px;
-  padding: 10px 28px 0 20px;
-  border-bottom: 0.5px solid var(--dsw-alias-border-l3);
+  min-height: var(--dsh-shell-toolbar-height);
+  padding: 0 20px;
+  border-bottom: 0;
+  background: var(--dsw-alias-bg-base);
+  align-items: center;
 }
 
 .header:where(:not(:has(.tabs))) {
-  min-height: 0;
-  padding-bottom: 10px;
+  height: var(--dsh-shell-toolbar-height);
+  padding-bottom: 0;
 }
 
 /* Blank Sessions retain navigation controls without conversation title or tabs.
-   The same 40px row (10px inset + 30px title row) applies before a Session
-   exists, so the Hero centers below one header height in both states. */
+   The same title band applies before a Session exists, so the Hero centers below
+   one header height in both states. */
 .headerBlank {
-  min-height: 0;
+  height: var(--dsh-shell-toolbar-height);
   padding-bottom: 0;
-  border-bottom: none;
+  border-bottom: 0;
 }
 
 .headerBlank .headerCorner {
@@ -73,7 +71,8 @@
   display: flex;
   align-items: center;
   gap: 0;
-  min-height: 30px;
+  min-height: var(--dsh-shell-toolbar-height);
+  height: var(--dsh-shell-toolbar-height);
   /* Clears the frame's window-chrome band (traffic lights + shell.leading
      controls, ui-layout AppFrame) when it is published; the header already
      pads 20px of it. Zero everywhere else (the fallback makes the max

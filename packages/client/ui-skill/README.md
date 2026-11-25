@@ -29,6 +29,8 @@ Type `/` in the composer and pick a skill from the suggestions, or type `/name` 
 
 ### What the source offers
 
+The right Sidebar's **Session skills** page reads this same Session-keyed catalog and its invalidation events. It searches names fuzzily and descriptions, usage hints, and paths as substrings. **Add to composer** appends `/name` to that Session's editable draft without sending or replacing its content or attachments; a blocked composer reports the refusal in place. **Preview file** appears only for entries with a provider path and uses the existing file viewer. Failed reads offer Retry. Child Sessions report that browsing requires an ordinary Session, without activating another Session or querying a global catalog.
+
 Ordinary-session candidates come from the `skills/list` Remote; the host serves every user-invocable skill, and a `modelInvocable: false` entry (a `disable-model-invocation` skill, whose only entry point is this path) wears the user-only marker as a description prefix in the active language. Results filter through the same [text search](../../util/text-search/README.md) as the command group: the skill name matches fuzzily and ties keep the host order. Descriptions do not match, because the `/` menu highlights its first row across all groups and a description hit in an earlier group would take Enter from the skill the user named. A failed `skills/list` call is logged and folded into a silent menu-group drop — the menu shows only pending/ready states.
 
 ### The skill tool row

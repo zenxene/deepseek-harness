@@ -79,6 +79,8 @@ export interface ComposerAttachmentsOwnerProps {
   attachments: readonly ComposerAttachment[]
   /** Whether a document-level file drop may add attachments now. */
   canAcceptDrop: boolean
+  /** Whether this composer's shared route owns a drop at the supplied event target. */
+  isDropTarget: (origin: EventTarget | null) => boolean
   /**
    * Add one dropped batch through the composer's validation path.
    * @param files - dropped, pasted, or picked browser files in source order.
@@ -609,6 +611,8 @@ export type ComposerFileIntake = (target: ComposerFileIntakeTarget) => () => voi
 export interface ComposerBarInjected {
   /** Document paste routing across mounted composers. */
   registerFileIntake: ComposerFileIntake
+  /** Resolve file-drop ownership using the same mounted composers and focus history as pastes. */
+  isFileDropTarget: (card: HTMLElement, origin: EventTarget | null) => boolean
   keyboard: ComposerKeyboard | undefined
   /**
    * Register one picked batch; resolves to the rejection copy or null. Where

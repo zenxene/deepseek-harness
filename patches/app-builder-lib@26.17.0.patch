@@ -25,3 +25,24 @@ index a637bab2668ef88e7382dd4aa5db62b74fdde898..ebcafac58971bdd7c69b78ceddcd401a
            ],
            "type": "string"
          },
+diff --git a/out/node-module-collector/pnpmNodeModulesCollector.js b/out/node-module-collector/pnpmNodeModulesCollector.js
+--- a/out/node-module-collector/pnpmNodeModulesCollector.js
++++ b/out/node-module-collector/pnpmNodeModulesCollector.js
+@@ -152,6 +152,17 @@
+      * versions of a dep exist in the workspace.
+      */
+     async locateFromDepOrRoot(pkgName, parentPath, requiredRange) {
++        // pnpm reports a dependency's own directory, including workspace link targets.
++        // Resolve that manifest before searching node_modules above it for another copy.
++        if (parentPath) {
++            const manifestPath = path.join(parentPath, "package.json");
++            if (await this.cache.exists[manifestPath]) {
++                const packageJson = await this.cache.json[manifestPath];
++                if (packageJson.name === pkgName && this.cache.semverSatisfies(packageJson.version, requiredRange)) {
++                    return { packageDir: parentPath, packageJson };
++                }
++            }
++        }
+         // pnpm's virtual store is content-addressed: every `name@version` lookup is deterministic,
+         // so memoize on the exact version. `requiredRange` is normally an exact version coming from
+         // the pnpm list output (e.g. `value.version`), which makes this cache hit on duplicates.

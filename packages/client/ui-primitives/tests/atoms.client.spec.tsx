@@ -1,11 +1,15 @@
 // @vitest-environment jsdom
 import { createRef, useState } from 'react'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { Button, ConnectionIndicator, Input, Menu, MenuItemButton, Modal, Pill } from '@deepseek-ai/dsh-client-ui-primitives'
 import { POINTER_GRACE_MS } from '../src/pointer-grace.ts'
 import { focusWithoutRing } from '../src/focus.ts'
 import buttonCss from '../src/Button.module.css'
+
+const inputStyles = readFileSync(resolve(import.meta.dirname, '../src/Input.module.css'), 'utf8')
 
 afterEach(cleanup)
 
@@ -136,6 +140,13 @@ describe('Pill', () => {
 })
 
 describe('Input', () => {
+  it('uses one neutral border and fills the shared field on focus without native search chrome', () => {
+    expect(inputStyles).toMatch(/\.wrap\s*\{[^}]*border:\s*0\.5px solid var\(--dsh-shell-input-stroke\);/s)
+    expect(inputStyles).toMatch(/\.wrap:has\(> \.input:focus\)\s*\{[^}]*background:\s*var\(--dsh-shell-input-focus\);/s)
+    expect(inputStyles).toMatch(/\.input\s*\{[^}]*appearance:\s*none;[^}]*border:\s*none;[^}]*outline:\s*none;[^}]*box-shadow:\s*none;/s)
+    expect(inputStyles).not.toMatch(/border-color:\s*var\(--dsw-alias-state-business-primary\)/)
+  })
+
   it('exposes its native input for focus and releases the ref on unmount', () => {
     const ref = createRef<HTMLInputElement>()
     const { unmount } = render(<Input ref={ref} aria-label="Search" />)

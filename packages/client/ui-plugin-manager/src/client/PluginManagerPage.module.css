@@ -792,19 +792,8 @@
 
 .installField input[type='text']:focus,
 .registryCustomField:focus {
-  border-color: var(--dsw-alias-state-business-primary);
-  box-shadow: inset 0 0 0 0.5px var(--dsw-alias-state-business-primary);
-}
-
-.installField input[type='text'][aria-invalid='true'],
-.registryCustomField[aria-invalid='true'] {
-  border-color: var(--dsw-alias-state-error-primary);
-  box-shadow: none;
-}
-
-.installField input[type='text'][aria-invalid='true']:focus,
-.registryCustomField[aria-invalid='true']:focus {
-  box-shadow: inset 0 0 0 0.5px var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: none;
+  background: var(--dsh-shell-input-focus);
 }
 
 /* The guide under the field: opened by a text button, it names the npm package name and shows its example. */
@@ -1747,16 +1736,9 @@ label.registryOption {
   padding-bottom: 16px;
 }
 
-/* With the sidebar open, native window controls sit in the sidebar rather than above the page. */
+/* The shell toolbar owns native controls in both sidebar states. */
 :global([data-platform='darwin']) .pageBar[data-compact]:not([data-natural]) .pageHead {
   padding-top: var(--plugin-page-top-inset);
-}
-
-/* Collapsing the sidebar moves those controls above the page; the compact bar then clears them. */
-:global([data-platform='darwin']) :global([data-sidebar-collapsed]) .pageBar[data-compact]:not([data-natural]) .pageHead {
-  --plugin-page-top-inset: 8px;
-
-  padding-top: calc(var(--plugin-page-top-inset) + var(--dsh-frame-top-clearance, 0px));
 }
 
 /* The collapsed bar's divider spans the page like the scrolled list and its scrollbar. */

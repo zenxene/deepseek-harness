@@ -216,7 +216,8 @@ function bench(over?: BenchOptions) {
     addFiles: over?.addFiles ?? (() => null),
     useFileUploads: bindSnapshotSelector(createSnapshotStore<DraftFileUploads>(over?.fileUploads ?? {})),
     retryFileUpload: undefined,
-    registerFileIntake: over?.registerFileIntake ?? createComposerFileIntake(),
+    registerFileIntake: over?.registerFileIntake ?? createComposerFileIntake().register,
+    isFileDropTarget: () => true,
     removeAttachment,
     resolveDraftAttachments: ids => ids.flatMap((id) => {
       const attachment = over?.attachments?.find(candidate => candidate.id === id)

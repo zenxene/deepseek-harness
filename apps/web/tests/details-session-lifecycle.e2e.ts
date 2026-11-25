@@ -110,8 +110,8 @@ async function sidebarSnapshot(page: Page) {
       mode: panel.getAttribute('data-sidebar-right-panel'),
       panelContentWidth: expanded ? Math.round(Number.parseFloat(style.width)) : 0,
       panelOuterWidth: expanded ? Math.round(rect.width) : 0,
-      coversViewport: expanded && rect.x === -1 && rect.y === 0
-        && Math.round(rect.width) === window.innerWidth + 1 && Math.round(rect.height) === window.innerHeight,
+      coversWorkArea: expanded && rect.x === -1 && rect.y === 40
+        && Math.round(rect.width) === window.innerWidth + 1 && Math.round(rect.height) === window.innerHeight - 48,
       resizeHandleWidth: handle === null ? 0 : Math.round(handle.getBoundingClientRect().width),
       expandedDirectories: [...panel.querySelectorAll('[data-files-entry="directory"] button[aria-expanded="true"]')]
         .map(button => button.textContent?.trim()),
@@ -238,7 +238,7 @@ describe.skipIf(MODE === 'record')('web e2e: details panel follows the current S
       '- No selected Session: expand control absent',
       '- Selected workspace before first message: expand control visible',
       '- Files: before-chat.md opens as a Markdown preview',
-      '- Narrow viewport: reopened preview fills the viewport',
+      '- Narrow viewport: reopened preview fills the work area below the toolbar',
       '- Terminal: writes a file in the selected workspace before any user message or turn', '',
       `\`\`\`json\n${JSON.stringify(await paneSnapshot(page), null, 2)}\n\`\`\``,
     ].join('\n'), MODE)

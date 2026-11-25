@@ -105,20 +105,14 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * `id` is added beside the shipped entries instead of replacing them.
      */
     'shell.overlay': { kind: 'list'; scope: 'root' }
-    /**
-     * Window-chrome seat at the frame's top-left, over every main panel.
-     * Mounted for narrow drawers and collapsed macOS desktop sidebars. macOS
-     * traffic lights sit before it outside native fullscreen; browser controls
-     * start at the frame edge.
-     * OCCUPIED by ui-sidebar's reopen/New Session controls.
-     *
-     * While the seat is mounted the frame publishes
-     * `--dsh-frame-leading-clearance` (the inline inset the seat's band
-     * occupies, measured from the frame's left edge); a main panel whose
-     * content reaches the top-left corner pads by it so nothing lands under
-     * the lights or the controls.
-     */
-    'shell.leading': { kind: 'single'; scope: 'root' }
+    /** Resident toolbar navigation. The frame owns placement and publishes sidebar state. */
+    'shell.leading': { kind: 'single'; scope: 'root'; owner: { collapsed?: boolean } }
+    /** Resident actions at the toolbar's trailing edge, independent of content columns. */
+    'shell.trailing': { kind: 'single'; scope: 'root'; owner: { viewportWidth: number } }
+    /** Work context displayed between window navigation and the active resource strip. */
+    'shell.context': { kind: 'single'; scope: 'root' }
+    /** Localized name of a global main panel, keyed by its main entry id. */
+    'shell.pageTitle': { kind: 'keyed'; scope: 'root' }
   }
 }
 
@@ -199,6 +193,9 @@ export function apply(ctx: ClientContext): void {
         'shell.bottom': { kind: 'single', scope: 'root' },
         'shell.overlay': { kind: 'list', scope: 'root' },
         'shell.leading': { kind: 'single', scope: 'root' },
+        'shell.trailing': { kind: 'single', scope: 'root' },
+        'shell.context': { kind: 'single', scope: 'root' },
+        'shell.pageTitle': { kind: 'keyed', scope: 'root' },
       },
       store,
       inject: (): AppFrameInjected => ({ hooks: { foldedLandscape } }),

@@ -7,6 +7,7 @@
  */
 import { defineStore, type EngineStoreHandle } from '@deepseek-ai/dsh-client-store'
 import type { SessionListState } from '@deepseek-ai/dsh-api-session-controller/client'
+import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { reconcileManualOrder, type ArchivedFilter, type SessionRowState } from './tree.ts'
 
@@ -18,6 +19,21 @@ export type SessionGroupBy = 'workspace' | 'workspace-tree' | 'flat'
 /** Session order: saved manual positions or current recency. */
 export type SessionOrderBy = 'manual' | 'updated'
 
+/** Placement of workspace navigation. */
+export type WorkspaceNavigationMode = 'sidebar' | 'switcher' | 'tabs'
+
+/** Browser-local browsing target. Null represents ungrouped sessions. */
+export type WorkspaceTarget = WorkspaceId | null
+
+/** Browser-local navigation history for one Host. */
+export interface WorkspaceNavigation {
+  active?: WorkspaceTarget
+  tabs: WorkspaceId[]
+  recent: Partial<Record<WorkspaceId, SessionId>>
+  ungrouped?: SessionId
+  empty?: boolean
+}
+
 /** Workspace browser viewing state persisted across surface remounts and reloads. */
 type WorkspaceViewState = {
   groupBy: SessionGroupBy
@@ -28,6 +44,8 @@ type WorkspaceViewState = {
   sessionOrderByAccount: Record<string, string[]>
   /** Archived-row visibility; omitted in pre-filter v5 snapshots and read as 'default'. */
   archivedFilter?: ArchivedFilter
+  navigationMode?: WorkspaceNavigationMode
+  navigationByHost?: Record<string, WorkspaceNavigation>
 }
 
 type SessionOrderSource = {
@@ -41,6 +59,11 @@ type SessionOrderSource = {
  * return type); drift fails assignability at the defineStore call.
  */
 type WorkspaceViewActions = {
+  setNavigationMode: (draft: WorkspaceViewState, mode: WorkspaceNavigationMode) => void
+  recordVisit: (draft: WorkspaceViewState, host: string, target: WorkspaceTarget, id?: SessionId) => void
+  moveNavigationTab: (draft: WorkspaceViewState, host: string, id: WorkspaceId, anchor: WorkspaceId) => void
+  closeNavigationTab: (draft: WorkspaceViewState, host: string, id: WorkspaceId) => void
+  pruneNavigation: (draft: WorkspaceViewState, host: string, ids: readonly WorkspaceId[]) => void
   setGroupBy: (draft: WorkspaceViewState, mode: SessionGroupBy) => void
   setOrderBy: (
     draft: WorkspaceViewState,
@@ -90,6 +113,45 @@ export function createWorkspaceViewStore(): EngineStoreHandle<WorkspaceViewState
     }),
     persist: 'dsh.workspace.view.v5',
     actions: {
+      setNavigationMode: (d, mode) => { d.navigationMode = mode },
+      recordVisit: (d, host, target, id) => {
+        const previous = d.navigationByHost?.[host]
+        const tabs = previous?.tabs ?? []
+        const append = target !== null && d.navigationMode !== 'sidebar'
+          && d.navigationMode !== undefined && !tabs.includes(target)
+        const recent = previous?.recent ?? {}
+        d.navigationByHost = {
+          ...d.navigationByHost,
+          [host]: {
+            ...previous,
+            active: target,
+            empty: id === undefined,
+            tabs: append ? [...tabs, target] : tabs,
+            recent: target !== null && id !== undefined ? { ...recent, [target]: id } : recent,
+            ...(target === null && id !== undefined ? { ungrouped: id } : {}),
+          },
+        }
+      },
+      moveNavigationTab: (d, host, id, anchor) => {
+        const view = d.navigationByHost?.[host]
+        if (view === undefined) return
+        const from = view.tabs.indexOf(id)
+        const to = view.tabs.indexOf(anchor)
+        if (from < 0 || to < 0 || from === to) return
+        view.tabs.splice(from, 1)
+        view.tabs.splice(to, 0, id)
+      },
+      closeNavigationTab: (d, host, id) => {
+        const view = d.navigationByHost?.[host]
+        if (view !== undefined) view.tabs = view.tabs.filter(candidate => candidate !== id)
+      },
+      pruneNavigation: (d, host, ids) => {
+        const view = d.navigationByHost?.[host]
+        if (view === undefined) return
+        const remaining = new Set(ids)
+        view.tabs = view.tabs.filter(id => remaining.has(id))
+        view.recent = Object.fromEntries(Object.entries(view.recent).filter(([id]) => ids.some(candidate => candidate === id)))
+      },
       setGroupBy: (d, mode: SessionGroupBy) => { d.groupBy = mode },
       setOrderBy: (d, mode: SessionOrderBy, initialOrders) => {
         if (mode === d.orderBy) return

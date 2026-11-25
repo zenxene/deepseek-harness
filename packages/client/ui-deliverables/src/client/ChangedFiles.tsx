@@ -27,6 +27,15 @@ function Counts({ added, deleted, t }: { added: number; deleted: number } & Prop
   </>
 }
 
+/** Preserve the served display path while letting a long directory yield to its filename. */
+function ChangedPath({ display }: { display: string }) {
+  const split = Math.max(display.lastIndexOf('/'), display.lastIndexOf('\\')) + 1
+  return <span className={css.path}>
+    {split > 0 && <span className={css.directory}>{display.slice(0, split)}</span>}
+    <span className={css.filename}>{display.slice(split)}</span>
+  </span>
+}
+
 /**
  * Render one turn's changed files. The header opens the turn's review in the
  * right Sidebar on its first file. A single file uses only the header; it and
@@ -84,7 +93,7 @@ export function ChangedFiles({ changes, openReview, t, sessionId, useChangesDiff
               aria-label={t('changes.viewDiff', { name: file.display })}
               aria-describedby={`${pathDescriptionId}-${index}`}
               onClick={() => { openReview(index) }}>
-              <span className={css.path}>{file.display}</span>
+              <ChangedPath display={file.display} />
               <span className={css.counts}>
                 {file.binary === true ? t('changes.binary')
                   : file.oversized === true ? t('changes.oversized')

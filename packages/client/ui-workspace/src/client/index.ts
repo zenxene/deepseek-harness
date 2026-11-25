@@ -40,6 +40,7 @@ import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 // Type-only: pulls the Session root standard-hook merge.
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 // Type-only: pulls the useSessionStatus root standard-hook merge.
@@ -52,6 +53,7 @@ import {
 } from './contract/slots.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
+import { WorkspaceToolbar, WorkspaceNavigationSetting, type WorkspaceToolbarInjected } from './WorkspaceToolbar.tsx'
 import { createWorkspaceViewStore } from './stores.ts'
 import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
@@ -164,8 +166,19 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const rowToast = createSnapshotStore<RowToastState | null>(null)
   let toastSeq = 0
   const notify = (toast: RowToast): void => { rowToast.set({ ...toast, seq: ++toastSeq }) }
+  // localStorage is origin scoped. Host home also separates restored targets when
+  // a carrier at the same origin changes its Host.
+  const hostKey = (): string => JSON.stringify([ctx.remote.$host.isLoopback, ctx.remote.$host.home])
+  const browsing = {
+    current: () => viewInstance.getSnapshot().navigationByHost?.[hostKey()],
+    enabled: () => (viewInstance.getSnapshot().navigationMode ?? 'sidebar') !== 'sidebar',
+    record: (target: Parameters<typeof viewInstance.actions.recordVisit>[1], id?: SessionId) => {
+      viewInstance.actions.recordVisit(hostKey(), target, id)
+    },
+    prune: (ids: readonly WorkspaceId[]) => { viewInstance.actions.pruneNavigation(hostKey(), ids) },
+  }
   const uiWorkspace = new UiWorkspaceService(
-    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, config.recentViewLimit,
+    ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, config.recentViewLimit, browsing,
   )
   ctx.slots.provideRoot({
     hooks: { workspaces: workspaces.list },
@@ -377,6 +390,16 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   })
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
+  ctx.slots.inject('shell.context', () => ctx.slots.register({
+    name: 'shell.context', locale: NS, store: viewStore,
+    inject: (): WorkspaceToolbarInjected => ({
+      browse: (target) => { uiWorkspace.browseWorkspace(target) },
+      hooks: { hostKey: { getSnapshot: hostKey, subscribe: hostInfo.subscribe } },
+    }),
+  }, WorkspaceToolbar))
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item', id: 'workspace-navigation', order: 12, locale: NS, store: viewStore,
+  }, WorkspaceNavigationSetting))
   ctx.slots.inject('sidebar.workspaces', () => ctx.slots.register(
     {
       name: 'sidebar.workspaces',

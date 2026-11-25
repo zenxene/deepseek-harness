@@ -113,8 +113,8 @@
 }
 
 .address:focus {
-  outline: 1px solid var(--dsw-alias-state-business-primary);
-  outline-offset: -1px;
+  outline: none;
+  background: var(--dsh-shell-input-focus);
 }
 
 .frame {

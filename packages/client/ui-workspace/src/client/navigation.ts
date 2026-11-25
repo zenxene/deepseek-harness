@@ -25,7 +25,7 @@ import type { DraftInitializationOptions } from '@deepseek-ai/dsh-client-ui-conv
 import type { RowToast } from './contract/slots.ts'
 import { pinOrderAccounts, pinOrderSource } from './pin-order.ts'
 import { RecentSessionViews } from './recent-views.ts'
-import type { WorkspaceViewStoreActions } from './stores.ts'
+import type { WorkspaceTarget, WorkspaceNavigation, WorkspaceViewStoreActions } from './stores.ts'
 
 interface MainSelection {
   readonly sessionId?: SessionId
@@ -164,6 +164,13 @@ export class DirectoryBrowseError extends Error {
   }
 }
 
+interface BrowsingView {
+  current(): WorkspaceNavigation | undefined
+  enabled(): boolean
+  record(target: WorkspaceTarget, id?: SessionId): void
+  prune(ids: readonly WorkspaceId[]): void
+}
+
 /** Implements Workspace archive and directory UI operations. */
 class UiWorkspaceService extends Service implements UiWorkspace {
   /** The latest in-flight connection per Workspace; a request joins it only when both name the same preset. */
@@ -186,6 +193,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
    * @param sessions - pure Session Controller.
    * @param view - the browser's viewing-store write set (one instance shared with its registration).
    * @param notify - show one notice through the Workspace notice channel.
+   * @param browsing - optional browser-local workspace navigation model.
    * @param recentViewLimit - Host-synced count of recently viewed Sessions needing no attention kept
    * besides the main-view Session; absent until a value arrives, and followed while it changes.
    */
@@ -197,6 +205,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     private readonly view: Pick<WorkspaceViewStoreActions, 'pinSessionOrder'>,
     private readonly notify: (toast: RowToast) => void,
     recentViewLimit: ObservableSnapshot<number | undefined>,
+    private readonly browsing?: BrowsingView,
   ) {
     super(ctx, 'uiWorkspace')
     this.recentViews = new RecentSessionViews(sessions, workspaces, ctx.uiSession.sessionStatus, recentViewLimit)
@@ -303,6 +312,31 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     this.replaceMain(target, this.lifetime.signal, 'reveal')
   }
 
+  /**
+   * Open an existing workspace view and restore its last viewed session.
+   * @param target - a workspace identity, or null to browse ungrouped sessions.
+   */
+  browseWorkspace(target: WorkspaceTarget): void {
+    const state = this.workspaces.list.getSnapshot()
+    const workspace = state.items.find(item => item.workspaceId === target)
+    if (target !== null && workspace === undefined) return
+    const sessions = this.sessions.list.getSnapshot()
+    const navigation = this.browsing?.current()
+    const assigned = new Set(state.items.flatMap(item => item.sessionIds))
+    const members = workspace?.sessionIds ?? sessions.ids.filter(id => !assigned.has(id))
+    const saved = target === null ? navigation?.ungrouped : navigation?.recent[target]
+    const summary = saved === undefined ? undefined : sessions.byId[saved]
+    const member = summary?.parentId ?? saved
+    const selected = saved !== undefined && member !== undefined && members.includes(member) && summary !== undefined
+      && !state.archivedSessionIds.includes(member) ? saved : undefined
+    if (selected === undefined) {
+      this.browsing?.record(target)
+      this.clearMain()
+      return
+    }
+    this.replaceMain(selected, this.lifetime.signal, 'reveal', undefined, target)
+  }
+
   openWorkspace(
     workspaceId: WorkspaceId,
     beforeOpen?: (sessionId: SessionId) => void,
@@ -357,7 +391,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const recent = workspace.phase === 'ready' && sessions.phase === 'ready'
       ? recentWorkspace(workspace.items, sessions.byId)
       : undefined
-    const target = workspaceId ?? currentWorkspaceId ?? recent
+    const browsing = this.browsing?.enabled() === true ? this.browsing.current()?.active : undefined
+    const target = workspaceId ?? currentWorkspaceId
+      ?? (browsing === null ? undefined : browsing ?? recent)
     if (target === undefined) {
       if (initializeDraft) {
         this.notify({ kind: 'createFailed', message: this.ctx.locale.bind('workspace')('draft.workspaceRequired') })
@@ -461,7 +497,20 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       )
     }
 
-    const disposeWorkspaces = this.workspaces.list.subscribe(reconcile)
+    const reconcileWorkspaces = (): void => {
+      const workspace = this.workspaces.list.getSnapshot()
+      if (workspace.phase === 'ready' && workspace.state === 'idle') {
+        const ids = workspace.items.map(item => item.workspaceId)
+        const active = this.browsing?.current()?.active
+        this.browsing?.prune(ids)
+        if (this.browsing !== undefined && this.browsing.enabled() && active != null && !ids.includes(active)) {
+          this.browsing.record(null)
+          this.clearMain(this.ctx.layout.panelInfo.getSnapshot().activePanelId === null)
+        }
+      }
+      reconcile()
+    }
+    const disposeWorkspaces = this.workspaces.list.subscribe(reconcileWorkspaces)
     const disposeSessions = this.sessions.list.subscribe(reconcile)
     reconcile()
     return () => {
@@ -472,6 +521,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {
+    const navigationView = this.browsing?.enabled() === true ? this.browsing.current() : undefined
+    if (navigationView?.empty === true && navigationView.active !== undefined) return
     const saved = this.selection.getSnapshot()
     if (saved.subagentAddress !== undefined) {
       this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')
@@ -521,13 +572,13 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     return true
   }
 
-  private clearMain(): void {
+  private clearMain(reveal = true): void {
     const previous = this.mainReference
     this.mainReference = undefined
     this.selection.set({})
     this.recentViews.show(undefined)
     previous?.release()
-    this.ctx.layout.selectPanel(null)
+    if (reveal) this.ctx.layout.selectPanel(null)
   }
 
   private replaceMain(
@@ -535,6 +586,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     signal: AbortSignal,
     panel: 'reveal' | 'preserve',
     beforeOpen?: (sessionId: SessionId) => void,
+    targetWorkspace?: WorkspaceTarget,
   ): void {
     signal.throwIfAborted()
     const reference = this.sessions.retain(target, { source: 'mainView', facets: { conversation: true } })
@@ -558,6 +610,17 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
     const previous = this.mainReference
     this.mainReference = reference
+    if (this.browsing !== undefined) {
+      const items = this.workspaces.list.getSnapshot().items
+      const previousTarget = this.browsing.current()?.active
+      const selection = this.selection.getSnapshot()
+      const member = selection.subagentAddress?.parentSessionId ?? reference.sessionId
+      const memberships = items.filter(item => item.sessionIds.includes(member))
+      const retainedTarget = memberships.find(item => item.workspaceId === previousTarget)
+      this.browsing.record(targetWorkspace === undefined
+        ? retainedTarget?.workspaceId ?? memberships[0]?.workspaceId ?? null
+        : targetWorkspace, reference.sessionId)
+    }
     // Both main references are held here, so the previous Session moves to the recent views without a gap.
     this.recentViews.show(reference.sessionId)
     previous?.release()

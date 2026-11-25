@@ -315,7 +315,8 @@ function mount(
           addFiles={() => null}
           useFileUploads={bindSnapshotSelector(createSnapshotStore({}))}
           retryFileUpload={undefined}
-          registerFileIntake={createComposerFileIntake()}
+          registerFileIntake={createComposerFileIntake().register}
+          isFileDropTarget={() => true}
           removeAttachment={() => {}}
           resolveDraftAttachments={() => []}
           toggleCommandMenu={vi.fn()}

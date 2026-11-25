@@ -45,7 +45,7 @@ Internal Web image drags do not show the full-page overlay. A foreign or expired
 
 ### Drop overlay
 
-While an external file drag is over the page, the full-viewport overlay announces the drop: illustration, title, and a limits line when drops are accepted. The overlay only shows state — the owner's document-level listeners decide accept or reject, and the drop handler reports which dropped members are directories through the entry API so the owner can cite or refuse them.
+While an external file drag is over the page, the full-viewport overlay announces the drop: illustration, title, and a limits line when drops are accepted. The overlay only shows state. The Conversation owner elects one composer from the explicit drop target, the last focused accepting composer, or the main composer; hidden, inert, and modal-covered composers are excluded. A blocked explicit target never redirects files to another composer. The elected view's document-level listeners decide accept or reject, and the drop handler reports which dropped members are directories through the entry API so the owner can cite or refuse them.
 
 -----
 

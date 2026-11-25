@@ -78,7 +78,8 @@ function mountBar(shell: SessionInputShell, over?: { running?: boolean; disabled
     addFiles: () => null,
     useFileUploads: bindSnapshotSelector(createSnapshotStore({})),
     retryFileUpload: undefined,
-    registerFileIntake: createComposerFileIntake(),
+    registerFileIntake: createComposerFileIntake().register,
+    isFileDropTarget: () => true,
     removeAttachment: () => {},
     // Every id resolves so the bar's registry prune never drops a test image.
     resolveDraftAttachments: ids => ids.map(id => ({

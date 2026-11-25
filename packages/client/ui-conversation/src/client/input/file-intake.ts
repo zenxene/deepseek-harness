@@ -1,5 +1,5 @@
 /**
- * Document-level paste routing across every mounted composer.
+ * Document-level file routing across every mounted composer.
  *
  * A file paste outside an editable control addresses at most one composer:
  * the one that most recently held focus while it can accept files, otherwise
@@ -36,9 +36,12 @@ export function clipboardFiles(transfer: DataTransfer): { files: File[]; directo
 /**
  * Create the paste router shared by the composers of one plugin instance.
  * Its document listeners exist only while at least one composer is registered.
- * @returns the registration callback injected into each composer.
+ * @returns composer registration and file-drop ownership callbacks.
  */
-export function createComposerFileIntake(): ComposerFileIntake {
+export function createComposerFileIntake(): {
+  register: ComposerFileIntake
+  isDropTarget: (card: HTMLElement, origin: EventTarget | null) => boolean
+} {
   const targets = new Set<ComposerFileIntakeTarget>()
   let focused: ComposerFileIntakeTarget | undefined
   let uninstall: (() => void) | undefined
@@ -46,7 +49,7 @@ export function createComposerFileIntake(): ComposerFileIntake {
   const addressable = (document: Document): ComposerFileIntakeTarget[] => {
     const foreground = [...document.querySelectorAll(modalSelector)].at(-1)
     return [...targets].filter(target => target.card.isConnected
-      && target.card.closest('[inert], [hidden]') === null
+      && target.card.closest('[inert], [hidden], [aria-hidden="true"]') === null
       && (foreground === undefined || foreground.contains(target.card)))
   }
   const pasteTarget = (document: Document): ComposerFileIntakeTarget | undefined => {
@@ -83,7 +86,7 @@ export function createComposerFileIntake(): ComposerFileIntake {
     }
   }
 
-  return (target) => {
+  const register: ComposerFileIntake = (target) => {
     targets.add(target)
     const document = target.card.ownerDocument
     if (target.card.contains(document.activeElement)) focused = target
@@ -95,5 +98,17 @@ export function createComposerFileIntake(): ComposerFileIntake {
       uninstall?.()
       uninstall = undefined
     }
+  }
+  return {
+    register,
+    isDropTarget: (card, origin) => {
+      const document = card.ownerDocument
+      const candidates = addressable(document)
+      const explicit = origin instanceof Element ? origin.closest('[data-composer-card]') : null
+      const target = explicit === null
+        ? pasteTarget(document) ?? candidates.find(candidate => candidate.occurrence === 'main')
+        : candidates.find(candidate => candidate.card === explicit)
+      return target?.card === card
+    },
   }
 }

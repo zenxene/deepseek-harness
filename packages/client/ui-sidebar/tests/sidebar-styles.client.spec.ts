@@ -118,7 +118,9 @@ describe('SidebarRoot.module.css', () => {
     expect(css).not.toContain(':not(.fading)')
     expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.get('margin-top')).toBe('6px')
     expect(declarations(':global([data-windows-titlebar]) .root:not(.collapsed) .newSessionRow')?.has('margin-left')).toBe(false)
-    expect(declarations('.topStrip')?.get('height')).toBe('52px')
+    expect(declarations('.topStrip')?.get('height')).toBe('var(--dsh-shell-toolbar-height)')
+    expect(declarations('.topStrip + .logoRow')?.get('margin-top'))
+      .toBe('calc(var(--dsh-sidebar-brand-start) - var(--dsh-shell-toolbar-height))')
     expect(declarations('.root.collapsed')?.get('padding')).toBe('18px 10px 6px')
   })
 

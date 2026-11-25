@@ -348,7 +348,12 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       data-sidebar-right-panel={fullscreen ? 'fullscreen' : 'push'}
       data-sidebar-right-open={expanded || undefined}
       data-sidebar-right-opening={opening || undefined}
-      onTransitionEnd={opening ? () => { setOpening(false) } : undefined}
+      onTransitionEnd={opening ? (event) => {
+        const prop = event.propertyName
+        if (!prop || prop === 'transform') {
+          setOpening(false)
+        }
+      } : undefined}
       // Dockkit hides individual docked hosts; floating descendants remain accessible.
       aria-hidden={(!expanded && surface.layout.floats.length === 0) || undefined}
     >

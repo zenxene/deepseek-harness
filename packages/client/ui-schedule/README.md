@@ -25,6 +25,8 @@ The Automation tasks page and right Sidebar task tab use the same editor for tas
 <a id="use-this-package"></a>
 ## Use this package
 
+The task search uses the shared Input frame for both the query and clear action. Focus preserves the neutral border.
+
 Without recommendations, catalog empty states center within the space below the page controls and remain scrollable on short viewports. With recommendations, the empty state and recommendation tiles stay in normal flow. Filters, input fields, multi-line task rows, and nested rule groups use the shared radius appropriate to their role.
 
 Below 768px, the task list uses 20px horizontal insets, matching the Plugins page.

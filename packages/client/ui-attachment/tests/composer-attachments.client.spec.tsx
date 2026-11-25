@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import type {
   ComposerAttachment, ComposerAttachmentsOwnerProps, ComposerAttachmentsProps,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
 import { ComposerAttachments } from '../src/client/ComposerAttachments.tsx'
+import { createComposerFileIntake } from '../../ui-conversation/src/client/input/file-intake.ts'
 
 beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class {
@@ -78,6 +79,7 @@ function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): Paramete
   return {
     attachments: [],
     canAcceptDrop: true,
+    isDropTarget: () => true,
     onAddFiles: () => {},
     onRemoveAttachment: () => {},
     uploads: {},
@@ -90,6 +92,31 @@ function props(overrides: Partial<ComposerAttachmentsOwnerProps> = {}): Paramete
 }
 
 describe('ComposerAttachments', () => {
+  it('adds a drop to its targeted composer only when two composers are mounted', () => {
+    const main = vi.fn()
+    const side = vi.fn()
+    const route = createComposerFileIntake()
+    const isTarget = (id: string, origin: EventTarget | null): boolean => route.isDropTarget(view.getByTestId(id), origin)
+    const view = render(<>
+      <div data-composer-card data-testid="main-composer"><ComposerAttachments {...props({ onAddFiles: main, isDropTarget: origin => isTarget('main-composer', origin) })} /></div>
+      <div data-composer-card data-testid="side-composer"><ComposerAttachments {...props({ onAddFiles: side, isDropTarget: origin => isTarget('side-composer', origin) })} /></div>
+    </>)
+    const leaveMain = route.register({ card: view.getByTestId('main-composer'), occurrence: 'main', accepts: () => true, add: main })
+    const leaveSide = route.register({ card: view.getByTestId('side-composer'), occurrence: 'embedded', accepts: () => true, add: side })
+    onTestFinished(() => { leaveSide(); leaveMain() })
+    const file = attachment('targeted').file
+    const dataTransfer = { types: ['Files'], files: [file], items: [], dropEffect: 'none' }
+    fireEvent.dragEnter(view.getByTestId('main-composer'), { dataTransfer })
+    expect(view.getAllByRole('status')).toHaveLength(1)
+    fireEvent.dragOver(view.getByTestId('side-composer'), { dataTransfer })
+    expect(view.getAllByRole('status')).toHaveLength(1)
+    fireEvent.drop(view.getByTestId('side-composer'), {
+      dataTransfer,
+    })
+    expect(side).toHaveBeenCalledOnce()
+    expect(main).not.toHaveBeenCalled()
+  })
+
   it('accepts file drops anywhere on the document and keeps non-file drags native', () => {
     const onAddFiles = vi.fn()
     const view = render(<ComposerAttachments {...props({
@@ -114,6 +141,20 @@ describe('ComposerAttachments', () => {
     expect(fireEvent.drop(document.body, { dataTransfer })).toBe(false)
     expect(onAddFiles).toHaveBeenCalledWith([image], new Set())
     expect(view.queryByRole('status')).toBeNull()
+  })
+
+  it('clears its drag overlay when another target has already consumed the drop', () => {
+    const onAddFiles = vi.fn()
+    const view = render(<ComposerAttachments {...props({ onAddFiles })} />)
+    const dataTransfer = { types: ['Files'], files: [attachment('handled').file], items: [], dropEffect: 'none' }
+    fireEvent.dragEnter(document.body, { dataTransfer })
+    expect(view.queryByRole('status')).not.toBeNull()
+    const drop = new Event('drop', { bubbles: true, cancelable: true })
+    Object.defineProperty(drop, 'dataTransfer', { value: dataTransfer })
+    drop.preventDefault()
+    fireEvent(document.body, drop)
+    expect(view.queryByRole('status')).toBeNull()
+    expect(onAddFiles).not.toHaveBeenCalled()
   })
 
   it('reports dropped directories from the entry API beside the dropped files', () => {

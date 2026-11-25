@@ -43,6 +43,8 @@ import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { InputTriggerServiceContract, InputTriggerSource } from '@deepseek-ai/dsh-client-ui-input-trigger/client'
 import { fileAddressFor } from '@deepseek-ai/dsh-util-workspace-path'
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
+import { IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { SkillBrowser, SkillBrowserTitle, type SkillBrowserInjected, type SkillCatalogSnapshot } from './SkillBrowser.tsx'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 // Type-only: pulls the SlotRegistry service merge (ctx.slots).
@@ -74,7 +76,11 @@ interface CatalogFetch {
   readonly abort: AbortController
   /** Settled catalog for synchronous lexicon reads (unset while in flight or on failure). */
   settled?: readonly SkillEntry[]
+  snapshot: SkillCatalogSnapshot
 }
+
+const IDLE_CATALOG: SkillCatalogSnapshot = { status: 'idle' }
+const UNAVAILABLE_CATALOG: SkillCatalogSnapshot = { status: 'unavailable' }
 
 /** Required services: reference source faces plus the tool-row and locale registries. */
 export const inject = ['inputTriggers', 'sessions', 'slots', 'locale', 'remote', 'remote.skills', 'sidebarRight', 'uiConversation']
@@ -98,6 +104,17 @@ export function apply(ctx: ClientContext): void {
   const fetches = new Map<SessionId, CatalogFetch>()
   // Per-session lexicon invalidation listeners (subscribeLexicon consumers).
   const lexiconListeners = new Map<SessionId, Set<() => void>>()
+  const catalogListeners = new Map<SessionId, Set<() => void>>()
+
+  const notifyCatalog = (sessionId: SessionId): void => {
+    for (const listener of [...(catalogListeners.get(sessionId) ?? [])]) {
+      try {
+        listener()
+      } catch (error) {
+        console.error('[ui-skill] catalog listener failed:', error)
+      }
+    }
+  }
 
   const notifyLexicon = (sessionId: SessionId): void => {
     for (const listener of [...(lexiconListeners.get(sessionId) ?? [])]) {
@@ -114,7 +131,7 @@ export function apply(ctx: ClientContext): void {
 
   const fetchCatalog = (sessionId: SessionId): CatalogFetch => {
     const existing = fetches.get(sessionId)
-    if (existing !== undefined) return existing
+    if (existing !== undefined && existing.snapshot.status !== 'error') return existing
     const abort = new AbortController()
     const promise = (async () => {
       if (sessions.binding(sessionId) === undefined) {
@@ -132,17 +149,22 @@ export function apply(ctx: ClientContext): void {
         return result.value.skills
       })
     })()
-    const entry: CatalogFetch = { promise, abort }
+    const entry: CatalogFetch = { promise, abort, snapshot: { status: 'loading' } }
     fetches.set(sessionId, entry)
+    notifyCatalog(sessionId)
     promise.then(
       // Settled snapshot backs the synchronous lexicon reads.
       (skills) => {
+        if (abort.signal.aborted || fetches.get(sessionId) !== entry) return
         entry.settled = skills
+        entry.snapshot = { status: 'ready', entries: skills }
         notifyLexicon(sessionId)
+        notifyCatalog(sessionId)
       },
-      // A failed fetch must not poison the key: the next consumer retries.
       () => {
-        if (fetches.get(sessionId) === entry) fetches.delete(sessionId)
+        if (fetches.get(sessionId) !== entry) return
+        entry.snapshot = { status: 'error' }
+        notifyCatalog(sessionId)
       },
     )
     return entry
@@ -154,6 +176,7 @@ export function apply(ctx: ClientContext): void {
     fetches.delete(key)
     entry.abort.abort()
     notifyLexicon(key)
+    notifyCatalog(key)
   }
 
   const clearAll = (): void => {
@@ -163,6 +186,52 @@ export function apply(ctx: ClientContext): void {
   // The bound translate resolves against the registered dictionaries with the
   // locale service's own fallback ladder; candidate-time reads stay plain text.
   const t = ctx.locale.bind(NS)
+
+  ctx.inject(['sidebarRightTabs', 'conversation'], (browserCtx) => {
+    const id = '@deepseek-ai/dsh-client-ui-skill/browser'
+    browserCtx.effect(() => browserCtx.sidebarRightTabs.register({
+      id, kind: 'skills', priority: 'builtin', title: () => t('browser.title'),
+      guide: [{ id: 'skills', order: 60, title: () => t('browser.title'),
+        description: () => t('browser.scope'), icon: IconSkillOutlineRegular }],
+    }), 'ui-skill: browser tab')
+    browserCtx.slots.inject('sidebar.right.pane.tab.title', () => browserCtx.slots.register({
+      name: 'sidebar.right.pane.tab.title', key: id, locale: NS,
+    }, SkillBrowserTitle))
+    browserCtx.slots.inject('sidebar.right.pane.tab', () => browserCtx.slots.register({
+      name: 'sidebar.right.pane.tab', key: id, locale: NS,
+      inject: (sessionId): SkillBrowserInjected => ({
+        hooks: { catalog: {
+          getSnapshot: () => sessions.subagentAddress(sessionId) !== undefined
+            ? UNAVAILABLE_CATALOG : fetches.get(sessionId)?.snapshot ?? IDLE_CATALOG,
+          subscribe: (listener) => {
+            const listeners = catalogListeners.get(sessionId) ?? new Set()
+            listeners.add(listener)
+            catalogListeners.set(sessionId, listeners)
+            return () => {
+              listeners.delete(listener)
+              if (listeners.size === 0) catalogListeners.delete(sessionId)
+            }
+          },
+        } },
+        loadCatalog: () => {
+          if (sessions.subagentAddress(sessionId) === undefined) void fetchCatalog(sessionId).promise.catch(() => {})
+        },
+        addSkill: (name) => {
+          if (fetches.get(sessionId)?.settled?.some(entry => entry.name === name) !== true) return false
+          const binding = sessions.binding(sessionId)
+          if (binding === undefined || sessions.subagentAddress(sessionId) !== undefined) return false
+          const input = browserCtx.conversation.input.for(binding.ctx)
+          if (!input.canInsertReferences() || sessions.binding(sessionId) !== binding) return false
+          if (browserCtx.conversation.input.requestDraftInitialization(binding, {
+            prompt: `/${name} `, whenDraftExists: 'append',
+          }) !== 'applied') return false
+          input.focus()
+          return true
+        },
+        previewSkill: (name) => { source.openReference({ sessionId }, { ref: `/${name}` }) },
+      }),
+    }, SkillBrowser))
+  })
 
   const source = {
     trigger: '/',

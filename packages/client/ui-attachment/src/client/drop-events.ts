@@ -27,6 +27,7 @@ function droppedDirectories(dataTransfer: DataTransfer, files: readonly File[]):
  * @param dragDepth - the view's retained nested-drag counter.
  * @param setDragActive - publish whether a file drag is active.
  * @param readFileDrag - resolve an original image retained by this application during a browser drag.
+ * @param isDropTarget - whether the shared composer route assigns this event to this view.
  * @returns cleanup for exactly these listeners.
  */
 export function installDocumentDropEvents(
@@ -35,10 +36,15 @@ export function installDocumentDropEvents(
   dragDepth: { current: number },
   setDragActive: (active: boolean) => void,
   readFileDrag: (transfer: DataTransfer) => File | undefined,
+  isDropTarget: ComposerAttachmentsProps['isDropTarget'],
 ): () => void {
   const fileTransfer = (event: globalThis.DragEvent): DataTransfer | null => {
     const dataTransfer = event.dataTransfer
     if (dataTransfer === null || (!dataTransfer.types.includes('Files') && !dataTransfer.types.includes(FILE_DRAG_TOKEN_TYPE))) return null
+    if (!isDropTarget(event.target)) {
+      reset()
+      return null
+    }
     if (dataTransfer.types.includes(FILE_DRAG_TOKEN_TYPE)
       && (!(event.target instanceof Element) || event.target.closest('[data-composer-card]') === null)) return null
     return dataTransfer
@@ -58,6 +64,7 @@ export function installDocumentDropEvents(
     const dataTransfer = fileTransfer(event)
     if (dataTransfer === null) return
     event.preventDefault()
+    if (!dataTransfer.types.includes(FILE_DRAG_TOKEN_TYPE)) setDragActive(true)
     dataTransfer.dropEffect = canAcceptDrop ? 'copy' : 'none'
   }
   const onDragLeave = (event: globalThis.DragEvent): void => {
@@ -69,6 +76,10 @@ export function installDocumentDropEvents(
     if ((event.target === document.documentElement || event.target === document.body) && leftViewport) reset()
   }
   const onDrop = (event: globalThis.DragEvent): void => {
+    if (event.defaultPrevented) {
+      reset()
+      return
+    }
     const dataTransfer = fileTransfer(event)
     if (dataTransfer === null) return
     event.preventDefault()

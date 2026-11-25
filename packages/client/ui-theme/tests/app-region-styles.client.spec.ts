@@ -76,7 +76,7 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     file: SIDEBAR,
     selector: '.topStrip',
     markup: 'client/ui-sidebar/src/client/SidebarRoot.tsx',
-    height: ['height', '52px'],
+    height: ['height', 'var(--dsh-shell-toolbar-height)'],
   },
   {
     file: SIDEBAR,
@@ -88,14 +88,14 @@ const CHROME_ROWS: readonly ChromeRow[] = [
     file: CONVERSATION,
     selector: '.header',
     markup: 'client/ui-conversation/src/client/skeleton/ConversationHeader.tsx',
-    height: ['min-height', '76px'],
+    height: ['min-height', 'var(--dsh-shell-toolbar-height)'],
   },
   {
     file: DOCKKIT,
     selector: '.tabStrip',
     markup: 'client/ui-dockkit/src/components/TabPanel.tsx',
-    height: ['height', '28px'],
-    inset: ['padding', '10px 6px 0 var(--dsh-dockkit-strip-inline-start, 10px)'],
+    height: ['height', 'var(--dsh-shell-toolbar-height)'],
+    inset: ['padding', '0 6px 0 var(--dsh-dockkit-strip-inline-start, 10px)'],
   },
   {
     file: PLUGIN_MANAGER,

@@ -181,6 +181,9 @@ export function apply(ctx: ClientContext): void {
         inject: (): PluginsSettingsLinkInjected => ({ openPlugins: openList }),
       }, PluginsSettingsLink))
     })
+    yield ctx.slots.inject('shell.pageTitle', () => ctx.slots.register({
+      name: 'shell.pageTitle', key: PANEL_ID, locale: NS,
+    }, ({ t }) => t('panel')))
     yield ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
       name: 'sidebar.panellist',
       id: PANEL_ID,

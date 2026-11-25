@@ -479,25 +479,25 @@ describe('web e2e: macOS window drag coverage', () => {
       await toggle.waitFor()
       const positions = await toggle.evaluate(async (button) => {
         if (!(button instanceof HTMLButtonElement)) throw new Error('Sidebar toggle is not a button')
-        const root = button.closest('[class*="topStrip"]')!.parentElement!
+        const root = button.closest('[data-shell-toolbar]')!
         const position = () => ({
           left: button.getBoundingClientRect().left - root.getBoundingClientRect().left,
           transform: getComputedStyle(button).transform,
         })
         const before = position()
-        // Observe the class change before the 150ms fade can settle under host contention.
+        // Observe the state change before the sidebar transition can settle.
         const fading = await new Promise<ReturnType<typeof position>>((resolve) => {
           const observer = new MutationObserver(() => {
-            if (![...root.classList].some(name => name.includes('fading'))) return
+            if (button.getAttribute('aria-expanded') !== 'false') return
             observer.disconnect()
             resolve(position())
           })
-          observer.observe(root, { attributes: true, attributeFilter: ['class'] })
+          observer.observe(button, { attributes: true, attributeFilter: ['aria-expanded'] })
           button.click()
         })
         return { before, fading }
       })
-      expect(positions.before.transform).toBe('matrix(1, 0, 0, 1, 4, 0)')
+      expect(positions.before.transform).toBe('none')
       expect(positions.fading).toEqual(positions.before)
       expect(tripwire.pageErrors).toEqual([])
     } finally {
@@ -533,15 +533,14 @@ describe('web e2e: macOS window drag coverage', () => {
         await page.waitForFunction(() => !document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
         const before = await toolbarGeometry()
         const footprint = (await bar.boundingBox())!.height
-        expect(before.top).toBe(platform === 'darwin' ? 0 : 40)
-        expect(before.headingTop).toBe(platform === 'darwin' ? 76 : 28)
+        expect(before.top).toBe(40)
+        expect(before.headingTop).toBe(28)
         expect(before.buttons).toHaveLength(2)
         await body.evaluate((element) => { element.scrollTop = 120 })
         await page.waitForFunction(() => document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
         const after = await toolbarGeometry()
-        // macOS only needs the top strip cleared while the sidebar is collapsed; with it open the
-        // native controls live in the sidebar, so the compact bar keeps its own 16px spacing.
-        const compactTop = platform === 'darwin' && collapsed ? 56 : 16
+        // Native controls have their own toolbar row in either sidebar state.
+        const compactTop = 16
         expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height))).toBe(compactTop + 48)
         expect(after.buttons).toEqual(before.buttons.map(button => ({ ...button, y: button.y - (before.headingTop - compactTop) })))
         expect(after.buttons.every(button => button.y >= (platform === 'darwin' ? compactTop : 16))).toBe(true)
@@ -551,7 +550,18 @@ describe('web e2e: macOS window drag coverage', () => {
         expect(await bar.locator('header').evaluate(element => element.getBoundingClientRect().height))
           .toBe(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height)))
         if (platform === 'darwin' && !collapsed) {
-          // A visible card can occupy the bar's reserved footprint below its smaller painted header.
+          // Place a real card in the preserved strip below the smaller painted header.
+          await body.evaluate((element) => {
+            const bar = document.querySelector('[data-plugin-bar]')!
+            const bounds = bar.getBoundingClientRect()
+            const paintBottom = bounds.y + Number.parseFloat(getComputedStyle(bar, '::before').height)
+            const next = Array.from(document.querySelectorAll('[data-plugin-group] button'))
+              .find(button => button.getBoundingClientRect().top >= paintBottom)
+            if (next === undefined) throw new Error('No plugin card follows the compact header')
+            const card = next.getBoundingClientRect()
+            element.scrollTop += card.y + card.height / 2 - (paintBottom + bounds.bottom) / 2
+          })
+          await settled(page)
           const card = await page.locator('[data-plugin-group] button').evaluateAll((buttons) => {
             const bar = document.querySelector('[data-plugin-bar]')
             if (bar === null) throw new Error('The plugin drag fixture has no header bar')
@@ -560,8 +570,11 @@ describe('web e2e: macOS window drag coverage', () => {
             for (const button of buttons) {
               const box = button.getBoundingClientRect()
               const x = box.x + box.width / 2
-              const y = box.y + box.height / 2
-              if (y <= paintBottom || y >= bounds.bottom || !button.contains(document.elementFromPoint(x, y))) continue
+              const visibleTop = Math.max(box.top, paintBottom)
+              const visibleBottom = Math.min(box.bottom, bounds.bottom)
+              if (visibleBottom - visibleTop < 4) continue
+              const y = (visibleTop + visibleBottom) / 2
+              if (!button.contains(document.elementFromPoint(x, y))) continue
               return { x, y, region: getComputedStyle(button).getPropertyValue('app-region') }
             }
             return null
@@ -600,7 +613,7 @@ describe('web e2e: macOS window drag coverage', () => {
 
   it.each([
     ['darwin', false], ['darwin', true], ['win32', false], ['win32', true],
-  ] as const)('%s scopes compact spacing with tabs=%s to the collapsed macOS header at every width', async (platform, hasTabs) => {
+  ] as const)('%s keeps compact spacing with tabs=%s below the shell toolbar at every width', async (platform, hasTabs) => {
     const host = hasTabs ? await launchWebScaffold({
       profile: { packages: [], bundles: ['@deepseek-ai/dsh-experimental-plugin-market-bundle'] },
     }) : scaffold
@@ -621,10 +634,10 @@ describe('web e2e: macOS window drag coverage', () => {
           await body.evaluate((element) => { element.scrollTop = 0 })
           await page.waitForFunction(() => !document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
           expect(await bar.locator('h1').evaluate(element => element.getBoundingClientRect().top)
-            - (await bar.boundingBox())!.y).toBe(platform === 'darwin' ? 76 : 28)
+            - (await bar.boundingBox())!.y).toBe(28)
           await body.evaluate((element) => { element.scrollTop = 500 })
           await page.waitForFunction(() => document.querySelector('[data-plugin-bar]')?.hasAttribute('data-compact'))
-          const inset = platform === 'darwin' ? 56 : 16
+          const inset = 16
           expect(await top()).toBe(inset)
           expect(await bar.evaluate(element => Number.parseFloat(getComputedStyle(element, '::before').height)))
             .toBe(inset + (hasTabs ? 34 : 32) + 16)
@@ -811,8 +824,8 @@ describe('web e2e: macOS window drag coverage', () => {
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
       const y = button.y + button.height / 2
-      expect(isDraggableAt(regions, seat.x + seat.width / 2, y), 'the inactive header controls behind the drawer').toBe(true)
-      expect(isDraggableAt(regions, (seat.x + seat.width + button.x) / 2, y), 'the gap before the close button').toBe(true)
+      expect(isDraggableAt(regions, seat.x + seat.width / 2, seat.y + seat.height / 2), 'the inactive toolbar does not drag').toBe(false)
+      expect(isDraggableAt(regions, button.x - 4, y), 'the gap before the close button').toBe(true)
       expect(isDraggableAt(regions, button.x + button.width / 2, y), 'the close button').toBe(false)
       expect(swallowedBoxes(surface)).toEqual([])
       await toggle.click()
@@ -847,6 +860,7 @@ describe('web e2e: macOS window drag coverage', () => {
       }
 
       const beforeTooltip = await collectedRegions(page, INTERACTIVE_SELECTOR)
+      await page.mouse.move(1000, 900)
       await opener.hover()
       await assertOverlay(page.getByRole('tooltip'), beforeTooltip)
       await page.mouse.move(1000, 900)
@@ -886,11 +900,10 @@ describe('web e2e: macOS window drag coverage', () => {
 
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
-      // The row starts at the window's top edge: a page inset above it would be a strip
-      // no drag region covers, which is the dead band at the very top of this page.
-      expect(rect.y, 'the page head starts at the window’s top edge').toBeLessThanOrEqual(0.5)
-      // The page head owns its run, clearance included: that is the entry page's
-      // window strip, with no frame band behind it.
+      // The toolbar owns the top edge; the page head follows without a gap.
+      expect(rect.y, 'the page head starts below the shell toolbar').toBe(40)
+      expect(isDraggableAt(regions, rect.x + 40, 20), 'the shell toolbar above the page').toBe(true)
+      // The local page head remains draggable below the shared toolbar.
       expect(
         isDraggableAt(regions, rect.x + 40, rect.y + 8),
         'the plugin manager page head',
@@ -940,10 +953,9 @@ describe('web e2e: macOS window drag coverage', () => {
       const surface = await collectedSurface(page, INTERACTIVE_SELECTOR)
       const { regions } = surface
 
-      // The head's top inset is the window clearance above the crumb: blank, so
-      // it drags like the entry page's head. The row also starts at the window's top
-      // edge, or the strip above it belongs to no drag region.
-      expect(headRect.y, 'the detail head row starts at the window’s top edge').toBeLessThanOrEqual(0.5)
+      // The detail head follows the shared toolbar and keeps its blank inset draggable.
+      expect(headRect.y, 'the detail head starts below the shell toolbar').toBe(40)
+      expect(isDraggableAt(regions, headRect.x + headRect.width / 2, 20), 'the toolbar above the detail').toBe(true)
       expect(
         isDraggableAt(regions, headRect.x + headRect.width / 2, headRect.y + 4),
         'the detail head row’s top inset',

@@ -11,8 +11,8 @@ describe('conversation header geometry', () => {
     expect(narrow).toContain('padding-left: 0')
   })
 
-  it('keeps the single-line header at the shared 76px height', () => {
-    expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 76px')
+  it('shares the platform toolbar height while retaining the separate view row', () => {
+    expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: var(--dsh-shell-toolbar-height)')
     expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')
     // The tab's 35px press target sits 10px above its 25px row through a negative top margin.
     expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 35px')

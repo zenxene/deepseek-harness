@@ -979,6 +979,10 @@ export function WorkspaceBrowser({
     open(sessionId)
   }
   const leaveArchivedOnly = (): void => { actions.setArchivedFilter('default') }
+  const isLocalHost = useHostInfo(info => info.isLoopback)
+  const navigationMode = useStore(state => state.navigationMode ?? 'sidebar')
+  const navigation = useStore(state => state.navigationByHost?.[JSON.stringify([isLocalHost, home])])
+  const focusedWorkspace = navigationMode === 'sidebar' ? undefined : navigation?.active
   const workspaceReady = workspacePhase === 'ready' && workspaceStreamState !== 'loading'
   const mainSessionId = Object.values(list.byId)
     .find(session => (session.retainedBy.mainView ?? 0) > 0)?.id
@@ -1233,7 +1237,7 @@ export function WorkspaceBrowser({
       <div className={clsx(css.sectionHeader, wide && searchSpacingMotionEnabled && css.searchSpacingMotion)} data-sidebar-workspace-header="">
         {wide && (
           <span className={clsx(css.sectionLabel, css.wide, searchExpanded && css.sectionLabelHidden)}>
-            {groupBy === 'flat' ? t('section.sessions') : t('section.workspaces')}
+            {groupBy === 'flat' || navigationMode !== 'sidebar' ? t('section.sessions') : t('section.workspaces')}
           </span>
         )}
         {wide && (
@@ -1383,13 +1387,15 @@ export function WorkspaceBrowser({
               t={t}
             />
           )
-          : groupBy === 'flat'
+          : groupBy === 'flat' || focusedWorkspace !== undefined
             ? (
               <FlatList
                 useSessionAccess={useSessionAccess}
                 usePanelInfo={usePanelInfo}
                 list={list}
-                sessionIds={orderedFlatSessionIds}
+                sessionIds={focusedWorkspace === undefined ? orderedFlatSessionIds
+                  : focusedWorkspace === null ? orderedUngroupedSessionIds
+                    : orderedWorkspaces.find(item => item.workspaceId === focusedWorkspace)?.sessionIds ?? []}
                 rowState={rowState}
                 onLeaveArchivedOnly={leaveArchivedOnly}
                 workspaceReady={workspaceReady}
@@ -1400,7 +1406,9 @@ export function WorkspaceBrowser({
                 renderSlot={renderSlot}
                 renderFactorySlot={renderFactorySlot} useContextMenu={useContextMenu}
                 useContextMenuTarget={useContextMenuTarget}
-                setSessionOrder={saveSessionOrder}
+                setSessionOrder={(account, order) => {
+                  saveSessionOrder(focusedWorkspace === undefined ? account : focusedWorkspace ?? UNGROUPED_KEY, order)
+                }}
                 revealSessionId={revealSessionId}
                 onSessionRevealed={acknowledgeSessionReveal}
                 home={home}

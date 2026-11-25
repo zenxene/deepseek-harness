@@ -241,19 +241,18 @@ export function TaskManagerPage(props: TaskManagerPageProps) {
               </div>
             </div>
             <div className={css.searchTools}>
-              <div className={css.searchField}>
-                <Input
-                  type="search"
-                  icon={<IconSearchOutlineRegular />}
-                  aria-label={t('search.label')}
-                  placeholder={t('search.placeholder')}
-                  value={search}
-                  onChange={(event) => { setSearch(event.target.value) }}
-                />
-                {search !== '' && <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={() => { setSearch('') }}>
+              <Input
+                className={css.searchField}
+                type="search"
+                icon={<IconSearchOutlineRegular />}
+                aria-label={t('search.label')}
+                placeholder={t('search.placeholder')}
+                value={search}
+                onChange={(event) => { setSearch(event.target.value) }}
+                trailing={search !== '' && <Button size="sm" className={css.searchClear} aria-label={t('search.clear')} onClick={() => { setSearch('') }}>
                   <IconCloseOutlineRegular />
                 </Button>}
-              </div>
+              />
               {statusFilter !== 'active' && endedCount > 0 && <Menu
                 open={clearMenu}
                 onClose={() => { setClearMenu(false) }}

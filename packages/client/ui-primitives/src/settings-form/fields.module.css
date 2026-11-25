@@ -126,16 +126,12 @@
 
 .input:focus-visible {
   outline: none;
-  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsh-shell-input-focus);
 }
 
 .input:disabled {
   color: var(--dsw-alias-label-tertiary);
   cursor: default;
-}
-
-.input[aria-invalid='true'] {
-  border-color: var(--dsw-alias-state-error-primary);
 }
 
 .invalid {

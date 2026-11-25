@@ -165,6 +165,7 @@
   min-width: 0;
   min-height: 0;
   pointer-events: auto;
+  backface-visibility: hidden;
 }
 
 .tabHost:not(.float),
@@ -241,12 +242,14 @@
   flex: none;
   gap: 4px;
   align-items: center;
-  height: 28px;
+  height: var(--dsh-shell-toolbar-height);
+  box-sizing: border-box;
   /* The start inset is a published variable so a host that pins the surface
      against window chrome (the right sidebar fullscreen under macOS traffic
      lights) can widen it per pane; the fallback is the design's own 10px. */
-  padding: 10px 6px 0 var(--dsh-dockkit-strip-inline-start, 10px);
+  padding: 0 6px 0 var(--dsh-dockkit-strip-inline-start, 10px);
   touch-action: none;
+  border-bottom: 0.5px solid var(--dsw-alias-border-l4);
 }
 
 /* The chips. Shrinks to nothing before any control after it moves; chips keep

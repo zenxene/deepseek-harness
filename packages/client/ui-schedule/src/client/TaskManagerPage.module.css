@@ -67,7 +67,7 @@
 }
 
 /* macOS hiddenInset titlebar: the Plugins page's head carries the frame's top
-   clearance above its own 28px inset, so both pages keep the same 76px total. */
+   clearance above its own 28px inset, so both pages retain the same title start. */
 :global([data-platform='darwin']) .pageHeading {
   padding-top: calc(28px + var(--dsh-frame-top-clearance, 0px));
 }
@@ -189,10 +189,6 @@
   color: var(--dsw-alias-label-primary);
 }
 
-/* The mock's `.searchbox`: the 40px field on the mock's 4px/12px inset, the
-   neutral hairline, the 10px radius, and the mock's `--muted` leading icon. The
-   mock brightens the border on hover and takes the brand stroke on focus
-   rather than drawing a ring around the control. */
 .searchTools {
   --task-search-height: 36px;
   display: flex;
@@ -211,54 +207,12 @@
   background: var(--dsw-alias-interactive-bg-hover);
 }
 
-.searchField {
+.searchTools .searchField {
   box-sizing: border-box;
-  display: flex;
   flex: 1;
   min-width: 0;
-  align-items: center;
   height: var(--task-search-height);
-  margin: 0;
-  padding: 0 10px;
-  border: 0.5px solid var(--dsw-alias-border-l3);
-  border-radius: var(--dsw-radius-md);
-  color: var(--dsw-alias-label-tertiary);
-  transition: border-color 0.15s;
-}
-
-@media (hover: hover) {
-  .searchField:hover {
-    border-color: var(--dsw-alias-border-l2);
-  }
-}
-
-.searchField:focus-within {
-  border-color: var(--dsw-alias-state-business-primary);
-}
-
-/* The search atom's own box would double the field's hairline, so the wrapper
-   owns the border and the atom keeps only its leading icon and input. */
-.searchField > :first-child {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-
-.searchField > :first-child:focus-within {
-  border-color: transparent;
-}
-
-.searchField > :first-child svg {
-  width: 14px;
-  height: 14px;
-}
-
-.searchField input::placeholder {
-  color: var(--dsw-alias-label-tertiary);
+  padding-inline: 10px;
 }
 
 .searchField input:focus-visible {
@@ -782,7 +736,7 @@
 }
 
 .retentionInfo:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -857,7 +811,7 @@
 }
 
 .ruleRows .ruleControl:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -909,7 +863,7 @@
 }
 
 .ruleValue:focus-visible .ruleValueFace {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 1px;
 }
 
@@ -949,7 +903,7 @@
 }
 
 .zoneSearch:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsh-shell-input-focus);
 }
 
 .ruleWeekdays {
@@ -1144,7 +1098,7 @@
 }
 
 .instruction:focus {
-  border-color: var(--dsw-alias-state-business-primary);
+  background: var(--dsh-shell-input-focus);
 }
 
 /* Delivery records follow the design mock: the clock glyph owns its own column
@@ -1275,7 +1229,7 @@
 }
 
 .savedPromptToggle:focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 
@@ -1385,7 +1339,7 @@
 }
 
 .page :focus-visible {
-  outline: 2px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline: 1px solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
 

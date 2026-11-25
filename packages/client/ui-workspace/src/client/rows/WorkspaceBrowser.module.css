@@ -647,3 +647,7 @@
     transition: none;
   }
 }
+
+.searchExpanded:has(.searchInput:focus) {
+  background: var(--dsh-shell-input-focus);
+}

@@ -2,13 +2,17 @@
 
 import { ipcRenderer } from 'electron'
 import { DESKTOP_IPC } from './ipc.ts'
+import { WINDOW_TOOLBAR_HEIGHT } from './window-chrome.ts'
 
 /**
  * Sets `data-platform` (e.g. `darwin`) on `<html>`, deferring to DOMContentLoaded
  * when the preload runs before the document root exists.
  */
 export function markDocumentPlatform(): void {
-  const mark = (): void => { document.documentElement.dataset.platform = process.platform }
+  const mark = (): void => {
+    document.documentElement.dataset.platform = process.platform
+    document.documentElement.style.setProperty('--dsh-shell-toolbar-height', `${WINDOW_TOOLBAR_HEIGHT}px`)
+  }
   // lib.dom types documentElement non-null, but a preload runs before the
   // document root exists.
   const root = document.documentElement as HTMLElement | null
@@ -30,4 +34,12 @@ export function syncWindowFullscreen(): void {
     if (fullscreen) root.dataset.fullscreen = 'true'
     else delete root.dataset.fullscreen
   })
+  if (process.platform === 'darwin') {
+    ipcRenderer.on(DESKTOP_IPC.windowChrome, (_event, leading: number) => {
+      // The native process measures logical points and accounts for the current Web zoom.
+      if (!Number.isFinite(leading) || leading < 0) return
+      const root = document.documentElement as HTMLElement | null
+      if (root !== null) root.style.setProperty('--dsh-native-navigation-leading', `${leading}px`)
+    })
+  }
 }

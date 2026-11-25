@@ -13,11 +13,11 @@
  * is active. Visible dialog chrome belongs to the step, so a
  * mounted-but-deciding step paints nothing here.
  */
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import {
-  ConnectionIndicator, Tooltip, useModalLayer,
+  ConnectionIndicator, Input, Tooltip, useModalLayer, IconSearchOutlineRegular,
   IconAgentPresetOutlineMedium, IconArchiveOutlineMedium, IconCloseOutlineRegular, IconDataOutlineMedium,
   IconPersonalizationOutlineMedium, IconSettingsOutlineMedium, IconUserOutlineMedium,
 } from '@deepseek-ai/dsh-client-ui-primitives'
@@ -25,6 +25,7 @@ import type { ConnectionIndicatorState } from '@deepseek-ai/dsh-client-ui-primit
 import type { SettingsRootComponentProps, SettingsSectionRow } from './shell-contract.ts'
 import css from './SettingsRoot.module.css'
 import { DesktopUpdateIndicator } from './DesktopUpdateIndicator.tsx'
+import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 
 const RECOVERY_CONFIRMATION_MS = 2_000
 
@@ -48,6 +49,8 @@ type PanelProps = {
   activeId: string | undefined
   onSelect: (id: string) => void
   onClose: () => void
+  searchLabel: string
+  noMatchesLabel: string
 }
 
 /**
@@ -55,11 +58,14 @@ type PanelProps = {
  * header button, a mask click, and document-level Escape (mounted only while
  * open, so the listener lifetime is the panel's).
  */
-function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose }: PanelProps) {
+function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect, onClose, searchLabel, noMatchesLabel }: PanelProps) {
   // Entries can unmount underneath the requested id, so the render-time
   // projection falls back to the first row when the id is gone.
   const active = rows.find(r => r.id === activeId)?.id ?? rows[0]?.id
   const titleId = useId()
+  const [query, setQuery] = useState('')
+  const index = useMemo(() => new TextSearchIndex(rows, row => ({ fuzzy: [row.label, row.id] })), [rows])
+  const visibleRows = useMemo(() => index.search(query), [index, query])
 
   const panel = useRef<HTMLDivElement>(null)
   useModalLayer(panel, true, onClose)
@@ -78,8 +84,20 @@ function SettingsPanel({ rows, renderSlot, renderFactorySlot, activeId, onSelect
         <div className={css.navTitle} id={titleId} tabIndex={-1}
           data-modal-autofocus={active === undefined ? '' : undefined}>{renderSlot('settings.header', {})}</div>
         <nav className={css.nav}>
+          <div className={css.navSearch}>
+            <Input type="search" icon={<IconSearchOutlineRegular size={16} />} value={query}
+              aria-label={searchLabel} placeholder={searchLabel}
+              onChange={(event) => { setQuery(event.target.value) }}
+              onKeyDown={(event) => {
+                if (event.key !== 'Escape' || query === '') return
+                event.preventDefault()
+                event.stopPropagation()
+                setQuery('')
+              }} />
+          </div>
           <div className={css.navList}>
-            {rows.map(row => (
+            {visibleRows.length === 0 && <p className={css.noMatches} role="status">{noMatchesLabel}</p>}
+            {visibleRows.map(row => (
               <button
                 key={row.id}
                 type="button"
@@ -267,6 +285,8 @@ export function SettingsRoot(props: SettingsRootComponentProps) {
           activeId={activeId}
           onSelect={actions.select}
           onClose={close}
+          searchLabel={t('navigation.search')}
+          noMatchesLabel={t('navigation.noMatches')}
         />
       )}
       {/* Dialog chrome and `#root` inert ownership live inside each step's

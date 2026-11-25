@@ -45,7 +45,7 @@ export type InputBarProps = ComposerBarProps
 
 export const InputBar = memo(function InputBar({
   useSession, useInput, inputActions, keyboard, addFiles, removeAttachment, resolveDraftAttachments,
-  retryFileUpload, registerFileIntake,
+  retryFileUpload, registerFileIntake, isFileDropTarget,
   toggleCommandMenu, stop, retry, t,
   renderSlot, useBusyEnter, useFileUploads, useNotices, useLexicon, useMenuLauncher, useStopShortcut,
   useAccess,
@@ -321,6 +321,10 @@ export const InputBar = memo(function InputBar({
     add: (files, directories) => { gate.current.intakeFiles(files, directories) },
   }), [registerFileIntake, occurrence])
 
+  const isDropTarget = useCallback((origin: EventTarget | null): boolean => {
+    return cardRef.current !== null && isFileDropTarget(cardRef.current, origin)
+  }, [isFileDropTarget])
+
   // Button presses steal focus from the editor; suppress at mousedown so
   // typing continues seamlessly. Lexical's focus() carries preventScroll and
   // restores the previous selection, so no reveal is needed: the caret has
@@ -471,6 +475,7 @@ export const InputBar = memo(function InputBar({
         {renderSlot('conversation.input.attachments', {
           attachments,
           canAcceptDrop,
+          isDropTarget,
           onAddFiles: intakeFiles,
           onRemoveAttachment: (id) => { removeAttachment?.(id) },
           uploads,

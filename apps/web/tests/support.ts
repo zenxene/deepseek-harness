@@ -571,11 +571,12 @@ export async function hideSessionPanel(page: Page): Promise<void> {
 }
 
 /**
- * The right Sidebar's fullscreen panel box: 1px wider than the viewport, so the
+ * The right Sidebar's fullscreen panel stays below the 40px shell toolbar and
+ * above the 8px canvas inset. It is 1px wider than the viewport, so the
  * first column's divider sits past the window's left edge where the frame clips it.
  * @param viewport - the page viewport size.
  * @returns the panel's expected bounding box.
  */
 export function fullscreenBox(viewport: { width: number; height: number }): { x: number; y: number; width: number; height: number } {
-  return { x: -1, y: 0, width: viewport.width + 1, height: viewport.height }
+  return { x: -1, y: 40, width: viewport.width + 1, height: viewport.height - 48 }
 }

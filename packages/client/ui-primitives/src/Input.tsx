@@ -8,17 +8,20 @@ import css from './Input.module.css'
 /**
  * Render a text input with an optional leading icon.
  * @param props.icon - optional 16px leading icon node.
+ * @param props.trailing - optional trailing control inside the same field.
  * @param ref - the native input, cleared when it unmounts.
  * @returns wrapper span containing the native input; input attributes pass through.
  */
 export const Input = forwardRef<HTMLInputElement, {
   icon?: ReactNode
-  className?: string
-} & InputHTMLAttributes<HTMLInputElement>>(function Input({ icon, className, ...rest }, ref) {
+  trailing?: ReactNode
+  className?: string | undefined
+} & InputHTMLAttributes<HTMLInputElement>>(function Input({ icon, trailing, className, ...rest }, ref) {
   return (
     <span className={clsx(css.wrap, className)}>
       {icon != null && <span className={css.icon}>{icon}</span>}
       <input ref={ref} className={css.input} {...rest} />
+      {trailing}
     </span>
   )
 })

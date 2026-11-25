@@ -54,9 +54,16 @@
 .panel :global([data-dockkit-divider]) {
   transform: translateX(var(--dsh-sidebar-width));
   visibility: hidden;
+  backface-visibility: hidden;
   transition:
     transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),
     visibility 0s linear var(--ds-transition-duration-slow);
+}
+
+.panel[data-sidebar-right-opening] :global([data-dockkit-host='dock']),
+.panel[data-sidebar-right-opening] :global([data-dockkit-empty]),
+.panel[data-sidebar-right-opening] :global([data-dockkit-divider]) {
+  will-change: transform;
 }
 
 .panel[data-sidebar-right-open] :global([data-dockkit-host='dock']),
@@ -64,6 +71,7 @@
 .panel[data-sidebar-right-open] :global([data-dockkit-divider]) {
   transform: none;
   visibility: visible;
+  backface-visibility: hidden;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 

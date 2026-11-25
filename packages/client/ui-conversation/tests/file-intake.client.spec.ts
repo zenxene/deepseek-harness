@@ -33,8 +33,8 @@ const image = new File([Uint8Array.of(1)], 'shot.png', { type: 'image/png' })
 const registrations: (() => void)[] = []
 
 /** A fresh route whose registrations the suite releases after each case. */
-function createRoute(): ReturnType<typeof createComposerFileIntake> {
-  const register = createComposerFileIntake()
+function createRoute(): ReturnType<typeof createComposerFileIntake>['register'] {
+  const { register } = createComposerFileIntake()
   return (target) => {
     const leave = register(target)
     registrations.push(leave)
@@ -48,6 +48,45 @@ afterEach(() => {
 })
 
 describe('composer paste route', () => {
+  it('assigns an explicit drop to its own card and an unaddressed drop to the focus route', () => {
+    const route = createComposerFileIntake()
+    const main = conversation('main')
+    const side = conversation('embedded')
+    registrations.push(route.register(side.target), route.register(main.target))
+    expect(route.isDropTarget(main.card, document.body)).toBe(true)
+    expect(route.isDropTarget(side.card, document.body)).toBe(false)
+    side.button.focus()
+    expect(route.isDropTarget(side.card, document.body)).toBe(true)
+    expect(route.isDropTarget(main.card, main.button)).toBe(true)
+    expect(route.isDropTarget(side.card, main.button)).toBe(false)
+    side.refuse()
+    expect(route.isDropTarget(main.card, document.body)).toBe(true)
+    expect(route.isDropTarget(side.card, side.button)).toBe(true)
+    expect(route.isDropTarget(main.card, side.button)).toBe(false)
+  })
+
+  it('never reroutes a drop from a hidden, inert, detached, foreign, or modal-covered card', () => {
+    const route = createComposerFileIntake()
+    const main = conversation('main')
+    const side = conversation('embedded')
+    registrations.push(route.register(main.target), route.register(side.target))
+    for (const attribute of ['hidden', 'inert', 'aria-hidden']) {
+      side.content.setAttribute(attribute, 'true')
+      expect(route.isDropTarget(side.card, side.button)).toBe(false)
+      expect(route.isDropTarget(main.card, side.button)).toBe(false)
+      side.content.removeAttribute(attribute)
+    }
+    side.content.remove()
+    expect(route.isDropTarget(side.card, side.button)).toBe(false)
+    const foreign = conversation('embedded')
+    expect(route.isDropTarget(main.card, foreign.button)).toBe(false)
+    const dialog = document.createElement('div')
+    dialog.setAttribute('role', 'dialog')
+    dialog.setAttribute('aria-modal', 'true')
+    document.body.append(dialog)
+    expect(route.isDropTarget(main.card, document.body)).toBe(false)
+  })
+
   it('routes an unaddressed paste to the main composer until another composer takes focus', () => {
     const register = createRoute()
     const main = conversation('main')

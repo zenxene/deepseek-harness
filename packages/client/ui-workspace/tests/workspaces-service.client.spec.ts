@@ -274,6 +274,7 @@ class FakeDirectoryPicker {
 
 interface BenchOptions {
   readonly conversation?: boolean
+  readonly workspaceToolbar?: boolean
   readonly configureWorkspaces?: (workspaces: FakeWorkspaces) => void
   readonly workspaces?: WorkspaceSnapshot
   readonly sessions?: SessionListState
@@ -303,6 +304,14 @@ function bench(options: BenchOptions = {}) {
   options.configureWorkspaces?.(workspaces)
   options.configureSessions?.(sessions)
   const view = createWorkspaceViewStore().create()
+  const host = 'test-host'
+  if (options.workspaceToolbar) view.actions.setNavigationMode('tabs')
+  const browsing = options.workspaceToolbar ? {
+    current: () => view.getSnapshot().navigationByHost?.[host],
+    enabled: () => true,
+    record: (target: WorkspaceId | null, id?: SessionId) => { view.actions.recordVisit(host, target, id) },
+    prune: (ids: readonly WorkspaceId[]) => { view.actions.pruneNavigation(host, ids) },
+  } : undefined
   const notify = vi.fn<(toast: RowToast) => void>()
   const status = new MutableSource<SessionStatusSnapshot>(new Map())
   ctx.provide('uiSession', { sessionStatus: status } as never)
@@ -314,6 +323,7 @@ function bench(options: BenchOptions = {}) {
     view.actions,
     notify,
     createSnapshotStore<number | undefined>(10),
+    browsing,
   )
   return { ctx, directoryPicker, sessions, uiWorkspace, workspaces, layout, selectPanel, view, notify, requestDraftInitialization, status }
 }
@@ -325,6 +335,30 @@ function lastOpening(open: MockInstance<UiWorkspaceService['openWorkspace']>): P
 }
 
 describe('UiWorkspaceService', () => {
+  it('switches views without creating sessions and restores the last visited member', () => {
+    const first = workspace('first', [sid('old'), sid('new')])
+    const second = workspace('second', [sid('elsewhere')])
+    const b = bench({
+      workspaceToolbar: true,
+      workspaces: workspaceState([first, second], [], 'pending'),
+      sessions: sessionState([summary('old'), summary('new', { updatedAt: 10 }), summary('elsewhere')], 'pending'),
+    })
+    b.uiWorkspace.openSession(sid('old'))
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.recent[first.workspaceId]).toBe(sid('old'))
+    b.uiWorkspace.browseWorkspace(second.workspaceId)
+    expect(b.sessions.retain.mock.calls.at(-1)?.[0]).toBe(sid('old'))
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.active).toBe(second.workspaceId)
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.empty).toBe(true)
+    b.uiWorkspace.openSession(sid('elsewhere'))
+    b.uiWorkspace.browseWorkspace(first.workspaceId)
+    expect(b.sessions.retain.mock.calls.findLast(([, options]) => options.source === 'mainView')?.[0]).toBe(sid('old'))
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.empty).toBe(false)
+    expect(b.sessions.create).not.toHaveBeenCalled()
+    b.view.actions.closeNavigationTab('test-host', second.workspaceId)
+    expect(b.workspaces.list.getSnapshot().items).toEqual([first, second])
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.tabs).toEqual([first.workspaceId])
+  })
+
   it('prepares and selects the default Workspace after both startup baselines', async () => {
     const b = bench({ configureWorkspaces: (workspaces) => {
       workspaces.initializeDefault.mockImplementation(async () => {

@@ -6,6 +6,14 @@
 
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
+  'navigation.label': '工作区导航位置',
+  'navigation.sidebar': '侧栏列表',
+  'navigation.switcher': '顶栏切换器',
+  'navigation.tabs': '顶栏标签',
+  'navigation.open': '打开工作区',
+  'navigation.close': '关闭工作区标签',
+  'navigation.overflow': '更多工作区标签',
+  'navigation.running': '有会话正在运行',
   'defaultWorkspace.failed': '无法创建默认工作区，请通过“选择工作区”选择文件夹',
   'draft.workspaceRequired': '请先选择工作区',
   'draft.initializationFailed': '暂时无法填入草稿，请稍后重试',
@@ -141,6 +149,14 @@ export type WorkspaceKey = keyof typeof zh
 
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
+  'navigation.label': 'Workspace navigation',
+  'navigation.sidebar': 'Sidebar list',
+  'navigation.switcher': 'Toolbar switcher',
+  'navigation.tabs': 'Toolbar tabs',
+  'navigation.open': 'Open workspace',
+  'navigation.close': 'Close workspace tab',
+  'navigation.overflow': 'More workspace tabs',
+  'navigation.running': 'Session running',
   'defaultWorkspace.failed': 'Unable to create default workspace. Use Choose workspace to select a folder.',
   'draft.workspaceRequired': 'Choose a workspace first.',
   'draft.initializationFailed': 'Could not fill the draft. Please try again shortly.',
@@ -273,6 +289,14 @@ export const en = {
 
 /** Japanese copy, checked against the English keys. */
 export const ja = {
+  'navigation.label': 'ワークスペースの位置',
+  'navigation.sidebar': 'サイドバー',
+  'navigation.switcher': 'ツールバーの切り替え',
+  'navigation.tabs': 'ツールバーのタブ',
+  'navigation.open': 'ワークスペースを開く',
+  'navigation.close': 'タブを閉じる',
+  'navigation.overflow': 'その他のタブ',
+  'navigation.running': 'セッション実行中',
   'defaultWorkspace.failed': 'デフォルトのワークスペースを作成できません。ワークスペースを選択してフォルダーを選んでください。',
   'draft.workspaceRequired': '先にワークスペースを選択してください。',
   'draft.initializationFailed': '下書きを埋め込めませんでした。しばらくしてからもう一度お試しください。',
@@ -405,6 +429,14 @@ export const ja = {
 
 /** Spanish dictionary, checked against the English keys. */
 export const es = {
+  'navigation.label': 'Navegación de espacios de trabajo',
+  'navigation.sidebar': 'Barra lateral',
+  'navigation.switcher': 'Selector en la barra',
+  'navigation.tabs': 'Pestañas en la barra',
+  'navigation.open': 'Abrir espacio de trabajo',
+  'navigation.close': 'Cerrar pestaña',
+  'navigation.overflow': 'Más pestañas',
+  'navigation.running': 'Sesión activa',
   'defaultWorkspace.failed': 'No se puede crear el espacio de trabajo predeterminado. Utilice Elegir espacio de trabajo para seleccionar una carpeta.',
   'draft.workspaceRequired': 'Elija un espacio de trabajo primero.',
   'draft.initializationFailed': 'No se pudo completar el borrador. Inténtelo de nuevo en breve.',
@@ -537,6 +569,14 @@ export const es = {
 
 /** French dictionary, checked against the English keys. */
 export const fr = {
+  'navigation.label': 'Navigation des espaces de travail',
+  'navigation.sidebar': 'Barre latérale',
+  'navigation.switcher': 'Sélecteur dans la barre',
+  'navigation.tabs': 'Onglets dans la barre',
+  'navigation.open': 'Ouvrir un espace',
+  'navigation.close': 'Fermer l’onglet',
+  'navigation.overflow': 'Plus d’onglets',
+  'navigation.running': 'Session en cours',
   'defaultWorkspace.failed': 'Impossible de créer un espace de travail par défaut. Utilisez Choisir un espace de travail pour sélectionner un dossier.',
   'draft.workspaceRequired': "Choisissez d'abord un espace de travail.",
   'draft.initializationFailed': 'Impossible de remplir le projet. Veuillez réessayer sous peu.',
@@ -669,6 +709,14 @@ export const fr = {
 
 /** German dictionary, checked against the English keys. */
 export const de = {
+  'navigation.label': 'Arbeitsbereichsnavigation',
+  'navigation.sidebar': 'Seitenleiste',
+  'navigation.switcher': 'Auswahl in der Leiste',
+  'navigation.tabs': 'Tabs in der Leiste',
+  'navigation.open': 'Arbeitsbereich öffnen',
+  'navigation.close': 'Tab schließen',
+  'navigation.overflow': 'Weitere Tabs',
+  'navigation.running': 'Sitzung läuft',
   'defaultWorkspace.failed': 'Der Standardarbeitsbereich kann nicht erstellt werden. Verwenden Sie „Arbeitsbereich auswählen“, um einen Ordner auszuwählen.',
   'draft.workspaceRequired': 'Wählen Sie zunächst einen Arbeitsbereich.',
   'draft.initializationFailed': 'Der Entwurf konnte nicht ausgefüllt werden. Bitte versuchen Sie es in Kürze noch einmal.',
@@ -801,6 +849,14 @@ export const de = {
 
 /** Russian dictionary, checked against the English keys. */
 export const ru = {
+  'navigation.label': 'Навигация по рабочим областям',
+  'navigation.sidebar': 'Боковая панель',
+  'navigation.switcher': 'Переключатель в панели',
+  'navigation.tabs': 'Вкладки в панели',
+  'navigation.open': 'Открыть рабочую область',
+  'navigation.close': 'Закрыть вкладку',
+  'navigation.overflow': 'Другие вкладки',
+  'navigation.running': 'Сеанс выполняется',
   'defaultWorkspace.failed': 'Невозможно создать рабочую область по умолчанию. Используйте «Выбрать рабочее пространство», чтобы выбрать папку.',
   'draft.workspaceRequired': 'Сначала выберите рабочее место.',
   'draft.initializationFailed': 'Не удалось заполнить черновик. Пожалуйста, повторите попытку в ближайшее время.',
@@ -933,6 +989,14 @@ export const ru = {
 
 /** Portuguese dictionary, checked against the English keys. */
 export const pt = {
+  'navigation.label': 'Navegação de espaços de trabalho',
+  'navigation.sidebar': 'Barra lateral',
+  'navigation.switcher': 'Seletor na barra',
+  'navigation.tabs': 'Abas na barra',
+  'navigation.open': 'Abrir espaço de trabalho',
+  'navigation.close': 'Fechar aba',
+  'navigation.overflow': 'Mais abas',
+  'navigation.running': 'Sessão em execução',
   'defaultWorkspace.failed': 'Não foi possível criar o espaço de trabalho padrão. Use Escolher espaço de trabalho para selecionar uma pasta.',
   'draft.workspaceRequired': 'Escolha um espaço de trabalho primeiro.',
   'draft.initializationFailed': 'Não foi possível preencher o rascunho. Por favor, tente novamente em breve.',
