@@ -23,8 +23,7 @@
 
 .choice,
 .icon,
-.tab button,
-.options > button {
+.tab button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -57,14 +56,9 @@
 @media (hover: hover) {
   .choice:hover,
   .icon:hover,
-  .tab button:hover,
-  .options > button:hover {
+  .tab button:hover {
     background: var(--dsw-alias-interactive-bg-hover);
   }
-}
-
-.options > button[aria-pressed='true'] {
-  background: var(--dsw-alias-interactive-bg-hover);
 }
 
 .tabs {
@@ -113,29 +107,4 @@
   border-radius: 50%;
   corner-shape: round;
   background: currentColor;
-}
-
-.setting {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  color: var(--dsw-alias-label-primary);
-}
-
-.setting > legend {
-  padding: 0;
-  margin-block-end: 8px;
-  font-weight: 500;
-}
-
-.options {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-}
-
-.options > button {
-  padding-inline: 12px;
-  border: 0.5px solid var(--dsw-alias-border-l4);
 }

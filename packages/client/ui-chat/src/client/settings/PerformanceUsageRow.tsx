@@ -4,7 +4,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import type { PerformanceUsageMode } from '../../chat-settings.ts'
 import type { PerformanceUsageInjected } from '../contract/slots.ts'
 import type { ChatKey } from '../locale.ts'
-import { PreferenceRow } from './PreferenceRow.tsx'
+import { SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** Registration-side performance and usage preference face. */
 export interface PerformanceUsageRowInjected extends PerformanceUsageInjected {
@@ -34,7 +34,7 @@ export function PerformanceUsageRow({ usePerformanceUsage, setPerformanceUsage, 
     ? 'settings.performance.detailed'
     : 'settings.performance.compact'
   return (
-    <PreferenceRow
+    <SettingsSelectRow
       title={t('settings.performance.title')}
       description={t('settings.performance.description')}
       value={mode}

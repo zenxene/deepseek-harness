@@ -1,6 +1,6 @@
 /** Workspace and Session navigation in the shell toolbar. */
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconPlusOutlineRegular, Menu } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconPlusOutlineRegular, Menu, SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
 import type { HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
@@ -179,11 +179,12 @@ export function WorkspaceToolbar({
 export function WorkspaceNavigationSetting({ t, useStore, actions }: PropsRuntime<'settings.general.item'> & PropsLocale<'workspace'> & Store) {
   const mode = useStore(state => state.navigationMode ?? 'sidebar')
   const modes: readonly WorkspaceNavigationMode[] = ['sidebar', 'switcher', 'tabs']
-  return <fieldset className={css.setting}>
-    <legend>{t('navigation.label')}</legend>
-    <div className={css.options}>
-      {modes.map(value => <button type="button" key={value} aria-pressed={mode === value}
-        onClick={() => { actions.setNavigationMode(value) }}>{t(`navigation.${value}`)}</button>)}
-    </div>
-  </fieldset>
+  return <SettingsSelectRow
+    title={t('navigation.label')}
+    value={mode}
+    selectedLabel={t(`navigation.${mode}`)}
+    options={modes.map(id => ({ id, label: t(`navigation.${id}`) }))}
+    onSelect={actions.setNavigationMode}
+    selection="fill"
+  />
 }

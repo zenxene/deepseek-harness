@@ -1,7 +1,6 @@
 /** General Settings control for the sidebar's collapsed appearance. */
-import { Switch } from '@deepseek-ai/dsh-client-ui-primitives'
+import { SettingsRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
-import css from './SidebarCollapseSetting.module.css'
 
 /** Persisted preference and writer supplied by the layout registration. */
 interface SidebarCollapseSettingInjected {
@@ -18,8 +17,7 @@ export function SidebarCollapseSetting({ useKeepSidebarRail, setKeepSidebarRail,
   PropsRuntime<'settings.general.item'> & PropsLocale<'shortcuts.layout'> & InjectFace<SidebarCollapseSettingInjected>) {
   const enabled = useKeepSidebarRail(value => value !== false)
   const label = t('keepSidebarRail')
-  return <div className={css.row}>
-    <span>{label}</span>
+  return <SettingsRow title={label}>
     <Switch checked={enabled} onChange={setKeepSidebarRail} label={label} />
-  </div>
+  </SettingsRow>
 }

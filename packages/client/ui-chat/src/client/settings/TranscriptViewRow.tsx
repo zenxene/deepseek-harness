@@ -5,7 +5,7 @@ import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-cli
 import { TRANSCRIPT_VIEW_MODES, type TranscriptViewMode } from '../../chat-settings.ts'
 import type { ChatKey } from '../locale.ts'
 import { COLLAPSE_TIMINGS, FOLDED_REPLIES, type CollapseTiming, type FoldedReplies } from '../presentation-policy.ts'
-import { PreferenceRow } from './PreferenceRow.tsx'
+import { SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** Registration-side work-details preference face. */
 export interface TranscriptViewRowInjected {
@@ -62,7 +62,7 @@ export function TranscriptViewRow({
   const replies = useFoldedReplies(value => value)
   return (
     <>
-      <PreferenceRow
+      <SettingsSelectRow
         title={t('settings.transcript.title')}
         description={t('settings.transcript.description')}
         value={mode}
@@ -70,7 +70,7 @@ export function TranscriptViewRow({
         options={TRANSCRIPT_VIEW_MODES.map(id => ({ id, label: t(LABELS[id]) }))}
         onSelect={(value) => { setTranscriptView(value as TranscriptViewMode) }}
       />
-      <PreferenceRow
+      <SettingsSelectRow
         title={t('settings.collapse.title')}
         description={t('settings.collapse.description')}
         value={timing}
@@ -79,7 +79,7 @@ export function TranscriptViewRow({
         onSelect={(value) => { setCollapseTiming(value as CollapseTiming) }}
       />
       {mode !== 'verbose' && (
-        <PreferenceRow
+        <SettingsSelectRow
           title={t('settings.foldedReplies.title')}
           description={t('settings.foldedReplies.description')}
           value={replies}

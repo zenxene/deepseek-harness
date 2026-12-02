@@ -2,12 +2,21 @@
 import { fileURLToPath } from 'node:url'
 import { mkdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { chromium } from 'playwright'
+import { chromium, type Locator, type Page } from 'playwright'
 import { expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
 import { openSettings } from './support.ts'
+
+async function chooseWorkspaceNavigation(page: Page, setting: Locator, label: string) {
+  const trigger = setting.getByRole('button')
+  await trigger.click()
+  await page.getByRole('menuitem', { name: label, exact: true }).click()
+  await expect.poll(() => trigger.innerText()).toBe(label)
+  expect(await trigger.getAttribute('aria-expanded')).toBe('false')
+  expect(await trigger.evaluate(element => document.activeElement === element)).toBe(true)
+}
 
 it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each workspace navigation mode (%s)', async (colorScheme) => {
   const scaffold = await launchWebScaffold({
@@ -49,6 +58,20 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       await openSettings(page, 'en')
       const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
       const keepIcons = settings.getByRole('switch', { name: 'Keep icons when the left sidebar is collapsed', exact: true })
+      const textStyle = (label: string) => settings.getByText(label, { exact: true }).evaluate((element) => {
+        const style = getComputedStyle(element)
+        return [style.fontFamily, style.fontSize, style.fontWeight, style.lineHeight]
+      })
+      expect(await textStyle('Workspace navigation')).toEqual(await textStyle('Work details'))
+      expect(await textStyle('Keep icons when the left sidebar is collapsed')).toEqual(await textStyle('Work details'))
+      const workspaceSelect = settings.getByRole('group', { name: 'Workspace navigation', exact: true }).getByRole('button')
+      const workDetailsSelect = settings.getByRole('group', { name: 'Work details', exact: true }).getByRole('button')
+      expect((await workspaceSelect.boundingBox())?.height).toBe((await workDetailsSelect.boundingBox())?.height)
+      await workspaceSelect.click()
+      await page.getByRole('menuitem', { name: 'Toolbar tabs', exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      expect(await workspaceSelect.getAttribute('aria-expanded')).toBe('false')
+      expect(await settings.isVisible()).toBe(true)
       expect(await keepIcons.getAttribute('aria-checked')).toBe('true')
       await keepIcons.click()
       await settings.getByRole('button', { name: 'Close', exact: true }).click()
@@ -80,8 +103,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
         await openSettings(page, 'en')
         const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
         const setting = dialog.getByRole('group', { name: 'Workspace navigation', exact: true })
-        await setting.getByRole('button', { name: label, exact: true }).click()
-        expect(await setting.getByRole('button', { name: label, exact: true }).getAttribute('aria-pressed')).toBe('true')
+        await chooseWorkspaceNavigation(page, setting, label)
         await dialog.getByRole('button', { name: 'Close', exact: true }).click()
         const header = page.locator('header').filter({ has: page.locator('[data-conversation-tabs]') })
         const context = header.locator('[data-conversation-header-leading]')
@@ -133,8 +155,8 @@ it.each(['switcher', 'tabs'] as const)('opens a ready composer for an unvisited 
       await page.locator('[data-conversation-tabs]').waitFor()
       await openSettings(page, 'en')
       const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
-      await dialog.getByRole('group', { name: 'Workspace navigation', exact: true })
-        .getByRole('button', { name: mode === 'tabs' ? 'Toolbar tabs' : 'Toolbar switcher', exact: true }).click()
+      const setting = dialog.getByRole('group', { name: 'Workspace navigation', exact: true })
+      await chooseWorkspaceNavigation(page, setting, mode === 'tabs' ? 'Toolbar tabs' : 'Toolbar switcher')
       await dialog.getByRole('button', { name: 'Close', exact: true }).click()
       const toolbar = page.locator(`[data-workspace-navigation="${mode}"]`)
       await toolbar.getByRole('button', { name: mode === 'tabs' ? 'Open workspace' : 'Toolbar switcher', exact: true }).click()

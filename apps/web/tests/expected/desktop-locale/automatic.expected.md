@@ -1,6 +1,7 @@
 - dialog "设置":
   - text: 设置
   - navigation:
+    - searchbox "搜索设置"
     - button "通用设置"
     - button "模型"
     - button "插件管理"
@@ -20,12 +21,21 @@
   - button "减小字号"
   - text: px
   - button "更多字体设置"
-  - text: 工作步骤展示 选择希望看到多少工具调用细节
-  - button "标准"
-  - text: 工作步骤收起时机 选择何时自动收起工作步骤
-  - button "回答结束后"
-  - text: 收起后显示的回复 工作步骤收起后，保留哪些助手回复
-  - button "全部回复"
+  - group "工作区导航位置":
+    - text: 工作区导航位置
+    - button "侧栏列表"
+  - group "工作步骤展示":
+    - text: 工作步骤展示 选择希望看到多少工具调用细节
+    - button "标准"
+  - group "工作步骤收起时机":
+    - text: 工作步骤收起时机 选择何时自动收起工作步骤
+    - button "回答结束后"
+  - group "收起后显示的回复":
+    - text: 收起后显示的回复 工作步骤收起后，保留哪些助手回复
+    - button "全部回复"
+  - group "收起左侧栏时保留图标栏":
+    - text: 收起左侧栏时保留图标栏
+    - switch "收起左侧栏时保留图标栏" [checked]
   - text: 显示代码工作视图 开启后，显示轨迹、本轮代码差异，可选择完整的 Agent 预设切换
   - switch "显示代码工作视图" [checked]
   - text: 快捷键
@@ -33,8 +43,9 @@
   - button "编辑快捷键"
   - text: 繁忙时的发送行为 智能体运行时 Enter 键和发送按钮的行为；Cmd/Ctrl+Enter 使用另一行为
   - button "排队发送"
-  - text: 性能与用量 选择性能与用量信息展示的详细程度
-  - button "详细"
+  - group "性能与用量":
+    - text: 性能与用量 选择性能与用量信息展示的详细程度
+    - button "详细"
   - text: 在使用官方模型 API 时上传 Session Log 帮助改进 DeepSeek 模型与产品
   - switch "在使用官方模型 API 时上传 Session Log"
   - text: 当前版本：{{version}}

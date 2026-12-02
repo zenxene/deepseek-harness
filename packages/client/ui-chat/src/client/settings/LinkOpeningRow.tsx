@@ -2,7 +2,7 @@
 import type { ObservableSnapshot } from '@deepseek-ai/dsh-client-store'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
 import type { LinkOpening } from '../../chat-settings.ts'
-import { PreferenceRow } from './PreferenceRow.tsx'
+import { SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** Registration-side link-opening preference. */
 export interface LinkOpeningRowInjected {
@@ -32,7 +32,7 @@ export function LinkOpeningRow({ useLinkOpening, useBrowserAvailable, setLinkOpe
   const browserAvailable = useBrowserAvailable(value => value)
   if (!browserAvailable) return null
   return (
-    <PreferenceRow
+    <SettingsSelectRow
       title={t('settings.links.title')}
       description={t('settings.links.description')}
       value={destination}
