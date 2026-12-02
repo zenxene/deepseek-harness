@@ -19,6 +19,7 @@ import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
  * packages/client/AGENTS.md.
  */
 import type {} from '@deepseek-ai/dsh-client-product-analytics/client'
+import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
 import type { Context } from '@deepseek-ai/cordis'
 import type { SyncedConfig } from '@deepseek-ai/dsh-client-config/types'
 import type { WorkspaceNavigationConfig } from '../types.ts'
@@ -390,12 +391,18 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   })
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
+  const toolbarInjected = (showSessionTitle: boolean): WorkspaceToolbarInjected => ({
+    browse: (target) => { uiWorkspace.browseWorkspace(target) },
+    hooks: { hostKey: { getSnapshot: hostKey, subscribe: hostInfo.subscribe } },
+    showSessionTitle,
+  })
   ctx.slots.inject('shell.context', () => ctx.slots.register({
     name: 'shell.context', locale: NS, store: viewStore,
-    inject: (): WorkspaceToolbarInjected => ({
-      browse: (target) => { uiWorkspace.browseWorkspace(target) },
-      hooks: { hostKey: { getSnapshot: hostKey, subscribe: hostInfo.subscribe } },
-    }),
+    inject: (): WorkspaceToolbarInjected => toolbarInjected(true),
+  }, WorkspaceToolbar))
+  ctx.slots.inject('conversation.header.leading', () => ctx.slots.register({
+    name: 'conversation.header.leading', locale: NS, store: viewStore,
+    inject: (): WorkspaceToolbarInjected => toolbarInjected(false),
   }, WorkspaceToolbar))
   ctx.slots.inject('settings.general.item', () => ctx.slots.register({
     name: 'settings.general.item', id: 'workspace-navigation', order: 12, locale: NS, store: viewStore,

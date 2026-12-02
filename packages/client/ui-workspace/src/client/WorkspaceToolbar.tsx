@@ -11,6 +11,8 @@ import css from './WorkspaceToolbar.module.css'
 export interface WorkspaceToolbarInjected {
   browse: (target: WorkspaceTarget) => void
   hooks: { hostKey: HostObservable<string> }
+  /** Global panels include the Session title; conversation headers already render it. */
+  showSessionTitle: boolean
 }
 
 type Store = PropsStore<ReturnType<typeof createWorkspaceViewStore>>
@@ -23,7 +25,7 @@ type ToolbarProps = PropsRuntime<'shell.context'> & PropsLocale<'workspace'> & P
  * @returns the toolbar context.
  */
 export function WorkspaceToolbar({
-  useSessions, useWorkspaces, useStore, useHostKey, actions, browse, renderFactorySlot, t,
+  useSessions, useWorkspaces, useStore, useHostKey, actions, browse, renderFactorySlot, showSessionTitle, t,
 }: ToolbarProps) {
   const host = useHostKey(key => key)
   const mode = useStore(state => state.navigationMode ?? 'sidebar')
@@ -84,7 +86,9 @@ export function WorkspaceToolbar({
     if (next === undefined) picker.current?.focus()
     else buttons.current.get(next.workspaceId)?.focus()
   }
-  const renderTitle = sessionTitle === undefined ? null : <span className={css.sessionTitle} title={sessionTitle}>{sessionTitle}</span>
+  const renderTitle = showSessionTitle && sessionTitle !== undefined
+    ? <span className={css.sessionTitle} title={sessionTitle}>{sessionTitle}</span>
+    : null
   const workspaceMenu = (items: typeof workspaces) => [
     ...items.map(item => ({ id: item.workspaceId, label: <span title={item.path}>{titleOf(item.title)}</span> })),
     { id: '_ungrouped', label: t('group.ungrouped') },
@@ -96,6 +100,7 @@ export function WorkspaceToolbar({
       if (item !== undefined) choose(item.workspaceId)
     }
   }
+  if (mode === 'sidebar' && !showSessionTitle) return null
   if (mode === 'sidebar') return <div className={css.context} data-workspace-navigation={mode} data-shell-session-title={renderTitle !== null || undefined}>
     {(workspace !== undefined || session !== undefined) && <span className={css.workspaceTitle} title={workspace?.path}>{title}</span>}
     {(workspace !== undefined || session !== undefined) && renderTitle !== null && <span className={css.separator} aria-hidden="true">/</span>}

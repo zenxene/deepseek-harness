@@ -20,6 +20,15 @@ describe('conversation header geometry', () => {
     expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('padding: 10px var(--dsh-tab-hit-inline) 9px')
   })
 
+  it('keeps workspace navigation and the title in one row with one native-control clearance', () => {
+    const header = css.match(/\.header\s*\{([^}]*)\}/)?.[1]
+    const title = css.match(/\.titleRow\s*\{([^}]*)\}/)?.[1]
+    const leading = css.match(/\.headerLeading\s*\{([^}]*)\}/)?.[1]
+    expect(header).toContain('grid-template-columns: fit-content(45%) minmax(0, 1fr)')
+    expect(leading).toContain('padding-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px))')
+    expect(title).not.toContain('--dsh-frame-leading-clearance')
+  })
+
   it('clips overflowing title actions and fades them inside the gap before the next control', () => {
     const cluster = css.match(/\.titleCluster\s*\{([^}]*)\}/)?.[1]
     expect(cluster).toContain('overflow: clip')

@@ -290,6 +290,7 @@ describe('AppFrame', () => {
       act(() => { instance.actions.selectPanel(panelId) })
       expect(slotCalls).toEqual([{ key: 'main', props: {}, options: { entryKey: panelId ?? 'conversation' } }])
       expect(getByTestId('main-content').getAttribute('data-entry-key')).toBe(panelId ?? 'conversation')
+      expect(frame.querySelector('[data-shell-context]') !== null).toBe(panelId !== null)
       expect(instance.getSnapshot().panelInfo).toEqual({ activePanelId: panelId })
       expect(instance.getSnapshot().layoutInfo).toBe(layoutInfo)
       expect(tracks(frame)).toEqual([280, 0])

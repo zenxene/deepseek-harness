@@ -178,7 +178,7 @@ async function bench(access: 'fake' | 'static' = 'fake') {
   }
 }
 
-type HoleName = 'sidebar.workspaces' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay' | 'settings.general.item' | 'shell.context'
+type HoleName = 'sidebar.workspaces' | 'conversation.hero.workspace' | 'conversation.empty.workspace' | 'shell.overlay' | 'settings.general.item' | 'shell.context' | 'conversation.header.leading'
 
 const MENU_ITEM = 'sidebar.workspaces.session.menu.item'
 const ROW_ACTION = 'sidebar.workspaces.session.row.action'
@@ -1083,11 +1083,15 @@ it('registers Workspace preferences and toolbar against the same store after lat
   const b = await bench()
   onTestFinished(() => b.ctx.fiber.dispose())
   await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
-  const stop = declare(b.slots, 'sidebar.workspaces', 'shell.context', 'settings.general.item')
+  const stop = declare(b.slots, 'sidebar.workspaces', 'shell.context', 'conversation.header.leading', 'settings.general.item')
   const setting = b.slots.entries('settings.general.item').find(row => row.options.id === 'workspace-navigation')!
   const toolbar = b.slots.entries('shell.context')[0]!
+  const header = b.slots.entries('conversation.header.leading')[0]!
   expect(setting).toBeDefined()
   expect(setting.store).toBe(toolbar.store)
+  expect(header.store).toBe(toolbar.store)
+  expect((header.inject?.() as { showSessionTitle: boolean }).showSessionTitle).toBe(false)
+  expect((toolbar.inject?.() as { showSessionTitle: boolean }).showSessionTitle).toBe(true)
   const view = viewInstance(b.slots)
   for (const mode of ['sidebar', 'switcher', 'tabs'] as const) {
     view.actions.setNavigationMode(mode)
@@ -1095,7 +1099,8 @@ it('registers Workspace preferences and toolbar against the same store after lat
   }
   stop()
   expect(b.slots.entries('settings.general.item')).toHaveLength(0)
-  declare(b.slots, 'sidebar.workspaces', 'shell.context', 'settings.general.item')
+  expect(b.slots.entries('conversation.header.leading')).toHaveLength(0)
+  declare(b.slots, 'sidebar.workspaces', 'shell.context', 'conversation.header.leading', 'settings.general.item')
   expect(b.slots.entries('settings.general.item').map(row => row.options.id)).toEqual(['workspace-navigation'])
   expect(viewInstance(b.slots)).toBe(view)
 })

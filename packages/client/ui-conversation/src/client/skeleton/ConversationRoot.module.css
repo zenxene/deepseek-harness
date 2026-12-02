@@ -18,7 +18,7 @@
    conversation views retain a separate wrapping row below that band. */
 .header {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
   flex: none;
   box-sizing: border-box;
   min-height: var(--dsh-shell-toolbar-height);
@@ -73,11 +73,6 @@
   gap: 0;
   min-height: var(--dsh-shell-toolbar-height);
   height: var(--dsh-shell-toolbar-height);
-  /* Clears the frame's window-chrome band (traffic lights + shell.leading
-     controls, ui-layout AppFrame) when it is published; the header already
-     pads 20px of it. Zero everywhere else (the fallback makes the max
-     negative). */
-  padding-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px));
 }
 
 /* Header actions do not shrink, so on a narrow row they overflow the cluster.
@@ -114,6 +109,14 @@
   flex: none;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  box-sizing: border-box;
+  /* Only the title row clears native controls; the view tabs keep their own inset. */
+  padding-inline-start: max(0px, calc(var(--dsh-frame-leading-clearance, 0px) - 20px));
+}
+
+.headerLeading:has([data-workspace-navigation='switcher'], [data-workspace-navigation='tabs']) {
+  margin-right: 12px;
 }
 
 .crumbs {

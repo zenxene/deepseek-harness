@@ -43,9 +43,11 @@ function CenterColumn(props: { children?: ReactNode; inert: boolean }) {
 }
 
 /** Subscribe to the main key without subscribing the column frame to each panel id. */
-function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'usePanelInfo'> & PropsRenderSlots<'main'>) {
+function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'usePanelInfo'> & PropsRenderSlots<'main' | 'shell.context'>) {
   const panelId = usePanelInfo(info => info.activePanelId)
+  const context = useMemo(() => renderSlot('shell.context', {}), [renderSlot])
   return <div className={css.mainPanel} data-global-panel={panelId !== null || undefined}>
+    {panelId !== null && <div className={css.contextSeat} data-shell-context data-window-drag>{context}</div>}
     {renderSlot('main', {}, { entryKey: panelId ?? 'conversation' })}
   </div>
 }
@@ -282,7 +284,6 @@ export function AppFrame({
   // Windows native captions keep their controls in the caption row instead.
   // AppFrame.module.css reserves clearance for the seat's rendered controls.
   const leading = useMemo(() => renderSlot('shell.leading', { collapsed: sidebarCollapsed }), [renderSlot, sidebarCollapsed])
-  const context = useMemo(() => renderSlot('shell.context', {}), [renderSlot])
   const leadingMounted = !windowsTitlebar
 
   return (
@@ -320,7 +321,6 @@ export function AppFrame({
       </div>
       <>
         <CenterColumn inert={drawerOpen}>
-          <div className={css.contextSeat} data-shell-context data-window-drag>{context}</div>
           {main}
         </CenterColumn>
         <RightbarColumn inert={drawerOpen}>
