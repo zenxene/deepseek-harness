@@ -27,6 +27,12 @@
       "path": "../store"
     },
     {
+      "path": "../ui-primitives"
+    },
+    {
+      "path": "../ui-settings/tsconfig.client.json"
+    },
+    {
       "path": "../ui-renderer"
     },
     {

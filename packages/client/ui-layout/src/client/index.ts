@@ -11,7 +11,9 @@ import type { Context as ClientContext } from '@deepseek-ai/cordis'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-renderer/client'
 import type {} from '@deepseek-ai/dsh-client-ui-session/client'
+import type {} from '@deepseek-ai/dsh-client-ui-settings/client'
 import type {} from '@deepseek-ai/dsh-client-ui-theme/client'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 import type { HostObservable, SnapshotSelectorHook } from '@deepseek-ai/dsh-client-ui-slots'
 import type { PanelInfo } from './service.ts'
 import { AppFrame } from './AppFrame.tsx'
@@ -21,6 +23,7 @@ import { LayoutController } from './service.ts'
 import type { ShortcutCommandId } from '@deepseek-ai/dsh-client-shortcuts/client'
 import { en, ja, es, fr, de, ru, pt, zh } from './shortcut-locales.ts'
 import { ThemePresenter } from './theme-presenter.ts'
+import { SidebarCollapseSetting } from './SidebarCollapseSetting.tsx'
 
 // Contract exports only (export-convergence rule: cross-package consumers
 // keep a symbol exported; test-only/package-internal symbols live off /src).
@@ -42,7 +45,7 @@ declare module '@deepseek-ai/cordis' {
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface LocaleNamespaceMap {
-    /** Layout keyboard command labels. */
+    /** Layout keyboard command and sidebar preference labels. */
     'shortcuts.layout': keyof typeof zh
   }
 
@@ -64,8 +67,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * sidebar, register into one of those inner seats instead.
      *
      * The occupant receives the frame's collapsed state, width and drawer mode.
-     * Drawer content stays mounted while hidden; other browser columns retain
-     * a compact control rail while collapsed.
+     * Drawer content stays mounted while hidden; docked columns use the sidebar
+     * collapse preference to choose whether to retain a control rail.
      */
     'sidebar': { kind: 'single'; scope: 'root'; owner: SidebarOwnerProps }
     /**
@@ -106,7 +109,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      */
     'shell.overlay': { kind: 'list'; scope: 'root' }
     /** Resident toolbar navigation. The frame owns placement and publishes sidebar state. */
-    'shell.leading': { kind: 'single'; scope: 'root'; owner: { collapsed?: boolean } }
+    'shell.leading': { kind: 'single'; scope: 'root'; owner: { collapsed?: boolean; railVisible?: boolean } }
     /** Resident actions at the toolbar's trailing edge, independent of content columns. */
     'shell.trailing': { kind: 'single'; scope: 'root'; owner: { viewportWidth: number } }
     /** Work context displayed between window navigation and the active resource strip. */
@@ -123,7 +126,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
 
 /** Sidebar owner share: live column state from the frame's concession solve. */
 export interface SidebarOwnerProps {
-  /** True when closed; a drawer is hidden, while other browser columns retain a rail. */
+  /** True when closed. Width distinguishes a visible rail from a hidden docked column. */
   collapsed: boolean
   /** Rendered sidebar width in px; a hidden drawer retains its expanded width. */
   width: number
@@ -154,8 +157,16 @@ export const inject = ['slots', 'theme', 'locale', 'shortcuts']
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
-  ctx.effect(() => ctx.locale.register('shortcuts.layout', { zh, en, ja, es, fr, de, ru, pt }), 'layout: command labels')
+  ctx.effect(() => ctx.locale.register('shortcuts.layout', { zh, en, ja, es, fr, de, ru, pt }), 'layout: labels')
   const t = ctx.locale.bind('shortcuts.layout')
+  const keepSidebarRail = createSnapshotStore(true, { persist: { name: 'dsh.layout.keep-sidebar-rail' } })
+  ctx.slots.inject('settings.general.item', () => ctx.slots.register({
+    name: 'settings.general.item', id: 'sidebar-collapse', order: 13, locale: 'shortcuts.layout',
+    inject: () => ({
+      hooks: { keepSidebarRail },
+      setKeepSidebarRail: (value: boolean) => { keepSidebarRail.set(value) },
+    }),
+  }, SidebarCollapseSetting))
 
   ctx.effect(() => {
     // Headless profiles can instantiate client registrations without browser media APIs.
@@ -198,7 +209,7 @@ export function apply(ctx: ClientContext): void {
         'shell.pageTitle': { kind: 'keyed', scope: 'root' },
       },
       store,
-      inject: (): AppFrameInjected => ({ hooks: { foldedLandscape } }),
+      inject: (): AppFrameInjected => ({ hooks: { foldedLandscape, keepSidebarRail } }),
     }, AppFrame)
     const disposeShortcut = ctx.shortcuts.register({
       id: 'sidebar.left.toggle' as ShortcutCommandId, label: () => t('toggle'), aliases: ['sidebar', 'toggle left sidebar'],

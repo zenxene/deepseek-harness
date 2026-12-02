@@ -22,7 +22,7 @@ export type HeaderLeadingControlsProps =
  * @returns the sidebar toggle, plus New Session on Desktop while access allows `session/create`.
  */
 export function HeaderLeadingControls({
-  collapsed = true, toggleSidebar, startSession, trackEntryClick, useRemoteAccess, useShortcuts, t,
+  collapsed = true, railVisible, toggleSidebar, startSession, trackEntryClick, useRemoteAccess, useShortcuts, t,
 }: HeaderLeadingControlsProps) {
   // A page whose access snapshot excludes starting a Session keeps only the sidebar toggle here.
   const canStartSession = useRemoteAccess('session/create')
@@ -45,7 +45,7 @@ export function HeaderLeadingControls({
           <IconPanelLeftOutlineRegular size={16} />
         </button>
       </Tooltip>
-      {platform !== undefined && platform !== 'darwin' && collapsed && canStartSession && (
+      {platform !== undefined && platform !== 'darwin' && collapsed && !railVisible && canStartSession && (
         <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500}>
           <button
             type="button"

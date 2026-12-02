@@ -66,6 +66,7 @@ function resize(width: number): void {
 function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlot']) {
   vi.stubGlobal('innerWidth', windowWidth)
   const instance = createLayoutStore().create()
+  const keepSidebarRail = createSnapshotStore(true)
   const slotCalls: { key: string; props: object; options: RenderOpts | undefined }[] = []
   const renderSlot: AppFrameProps['renderSlot'] = (key, owner, options) => {
     slotCalls.push({ key, props: owner, options })
@@ -99,6 +100,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
       useSessions={useSessions}
       usePanelInfo={usePanelInfo}
       useFoldedLandscape={bindSnapshotSelector(foldedLandscape)}
+      useKeepSidebarRail={bindSnapshotSelector(keepSidebarRail)}
       useSessionStatus={useSessionStatus}
       useSessionRetainInfo={() => undefined}
       useContextMenu={contextMenuHook()} useResource={useResource}
@@ -110,6 +112,7 @@ function mountFrame(windowWidth = frameWidth, content?: AppFrameProps['renderSlo
   const utils = render(element())
   const frame = utils.container.firstElementChild as HTMLElement
   return {
+    keepSidebarRail,
     ...utils, instance, frame, slotCalls,
     rerenderFrame: () => { utils.rerender(element()) },
     rightOwner: () => slotCalls.findLast(c => c.key === 'rightbar')!.props as RightbarOwnerProps,
@@ -236,7 +239,8 @@ describe('AppFrame', () => {
   it.each([1920, 390])('keeps Windows caption controls mounted at %ipx with a zero-width collapsed column', (width) => {
     document.documentElement.setAttribute('data-windows-titlebar', '')
     try {
-      const { frame, instance, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
+      const { frame, instance, keepSidebarRail, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
+      act(() => { keepSidebarRail.set(false) })
       if (width < 1024) resize(width)
       else act(() => { instance.actions.toggleSidebar() })
       expect(tracks(frame)[0]).toBe(0)
@@ -252,8 +256,11 @@ describe('AppFrame', () => {
   })
 
   it('hides the Web sidebar fully and retains the resident navigation without a handle', () => {
-    const { frame, instance, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
+    const { frame, instance, keepSidebarRail, sidebarOwner, getByTestId, queryByTestId } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
+    expect(tracks(frame)).toEqual([56, 0])
+    expect(getByTestId('sidebar-content').closest('[inert]')).toBeNull()
+    act(() => { keepSidebarRail.set(false) })
     expect(tracks(frame)).toEqual([0, 0])
     expect(sidebarOwner()).toEqual({ collapsed: true, width: 0, drawer: false })
     expect(getByTestId('sidebar-content')).toBeTruthy()
@@ -272,8 +279,8 @@ describe('AppFrame', () => {
     expect(queryByTestId('shell.leading-content')).toBeTruthy()
     const resident = queryByTestId('shell.leading-content')
     act(() => { instance.actions.toggleSidebar() })
-    expect(tracks(frame)).toEqual([0, 0])
-    expect(sidebarOwner()).toEqual({ collapsed: true, width: 0, drawer: false })
+    expect(tracks(frame)).toEqual([56, 0])
+    expect(sidebarOwner()).toEqual({ collapsed: true, width: 56, drawer: false })
     expect(frame.querySelector('[data-shell-leading]')).not.toBeNull()
     expect(queryByTestId('shell.leading-content')).toBeTruthy()
     act(() => { instance.actions.toggleSidebar() })
@@ -315,7 +322,7 @@ describe('AppFrame normal width concessions', () => {
     expect(frame.querySelector('[data-side="sidebar"]')).toBeNull()
     expect(getByTestId('sidebar-content')).toBe(sidebar)
     act(() => { instance.actions.toggleSidebar() })
-    expect(tracks(frame)[0]).toBe(0)
+    expect(tracks(frame)[0]).toBe(56)
     resize(767)
     expect(frame.dataset.animating).toBeUndefined()
     act(() => { instance.actions.toggleSidebar() })
@@ -370,14 +377,14 @@ describe('AppFrame normal width concessions', () => {
     const { frame, instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)).toEqual([280, 0])
-    expect(rightOwner()).toEqual({ width: 360, viewportWidth: 800, canShow: true })
+    expect(rightOwner()).toEqual({ width: 344, viewportWidth: 800, canShow: true })
     act(() => { instance.actions.openRightbar(true, false) })
-    expect(tracks(frame)).toEqual([0, 360])
+    expect(tracks(frame)).toEqual([56, 360])
     expect(instance.getSnapshot().layoutInfo).toMatchObject({ narrowExpanded: false, rightbar: 360 })
     expect(rightOwner().canShow).toBe(true)
   })
 
-  it.each([[768, 346, true], [767, 345, true], [700, 300, true], [699, 0, false]] as const)('reports eligibility at %ipx', (width, rightbar, canShow) => {
+  it.each([[768, 312, true], [767, 345, true], [700, 300, true], [699, 0, false]] as const)('reports eligibility at %ipx', (width, rightbar, canShow) => {
     frameWidth = width
     const { instance, rightOwner } = mountFrame()
     act(() => { instance.actions.toggleSidebar() })
@@ -397,13 +404,13 @@ describe('AppFrame normal width concessions', () => {
     resize(1024)
     expect(tracks(frame)[0]).toBe(400)
     resize(1023)
-    expect(tracks(frame)[0]).toBe(0)
+    expect(tracks(frame)[0]).toBe(56)
     act(() => { instance.actions.toggleSidebar() })
     expect(tracks(frame)[0]).toBe(400)
     resize(980)
     expect(tracks(frame)[0]).toBe(400)
     act(() => { instance.actions.toggleSidebar() })
-    expect(tracks(frame)[0]).toBe(0)
+    expect(tracks(frame)[0]).toBe(56)
     resize(1920)
     expect(tracks(frame)[0]).toBe(400)
   })
@@ -792,8 +799,8 @@ describe('sidebar drawer', () => {
     expect(sidebarOwner().collapsed).toBe(true)
     act(() => { instance.actions.toggleSidebar() })
     resize(768)
-    expect(sidebarOwner()).toEqual({ collapsed: true, width: 0, drawer: false })
-    expect(tracks(frame)).toEqual([0, 0])
+    expect(sidebarOwner()).toEqual({ collapsed: true, width: 56, drawer: false })
+    expect(tracks(frame)).toEqual([56, 0])
     resize(767)
     expect(sidebarOwner().collapsed).toBe(true)
     expect(tracks(frame)).toEqual([0, 0])

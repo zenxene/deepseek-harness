@@ -76,7 +76,7 @@
   font-weight: 400;
 }
 
-:global([data-windows-titlebar]) .root.collapsed {
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .root.collapsed {
   padding: 0;
 }
 
@@ -84,17 +84,17 @@
   margin-top: 6px;
 }
 
-:global([data-windows-titlebar]) .collapsed .panelList,
-:global([data-windows-titlebar]) .collapsed .regionArea,
-:global([data-windows-titlebar]) .collapsed .footArea {
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .collapsed .panelList,
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .collapsed .regionArea,
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .collapsed .footArea {
   display: none;
 }
 
-:global(html[data-windows-titlebar]:has([data-sidebar-collapsed='true'])) {
+:global(html[data-windows-titlebar]:has([data-sidebar-collapsed]:not([data-sidebar-rail]))) {
   --dsh-windows-menu-start: 84px;
 }
 
-:global([data-windows-titlebar]) .collapsed .newSession {
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .collapsed .newSession {
   position: fixed;
   top: calc((var(--dsh-windows-titlebar-height) - 28px) / 2);
   left: 48px;
@@ -111,7 +111,7 @@
 }
 
 :global([data-windows-titlebar]) .collapsed .toggle,
-:global([data-windows-titlebar]) .collapsed .newSession {
+:global([data-windows-titlebar] [data-sidebar-collapsed]:not([data-sidebar-rail])) .collapsed .newSession {
   width: 28px;
   height: 28px;
   border-radius: var(--dsw-radius-sm);
@@ -884,5 +884,9 @@
 
 /* Docked navigation uses the resident frame control; drawers own their modal close control. */
 :global([data-sidebar-resident-controls]) .root:not([role='dialog']) .toggle {
+  display: none;
+}
+
+:global([data-sidebar-resident-controls]) .root.collapsed .logoRow {
   display: none;
 }

@@ -172,7 +172,7 @@
 
 /* The darwin closed sidebar has no rail: the centre reaches the window edge,
    where a separator would draw a seam against nothing. */
-:global([data-platform='darwin']) [data-sidebar-collapsed] .centerCol {
+:global([data-platform='darwin']) [data-sidebar-collapsed]:not([data-sidebar-rail]) .centerCol {
   border-left: none;
 }
 
@@ -180,7 +180,7 @@
    panel. Reserve space through the measured native opener position, one
    sidebar button and the following gap. */
 :global([data-platform='darwin']) .frame[data-sidebar-collapsed] {
-  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
+  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap) - var(--dsh-sidebar-rail-width));
 }
 
 /* Fullscreen hides the traffic lights (preload mirrors the window state onto
@@ -189,7 +189,7 @@
    expanded sidebar strip's inline padding (ui-sidebar .topStrip), so
    collapsing never shifts the toggle. */
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-collapsed] {
-  --dsh-frame-leading-clearance: calc(12px + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
+  --dsh-frame-leading-clearance: calc(12px + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap) - var(--dsh-sidebar-rail-width));
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .leadingSeat {
@@ -379,7 +379,7 @@
 
 /* Ordinary Web navigation survives a fully hidden sidebar. */
 :global(html:not([data-platform]):not([data-windows-titlebar])) .frame[data-sidebar-collapsed] {
-  --dsh-frame-leading-clearance: 48px;
+  --dsh-frame-leading-clearance: calc(48px - var(--dsh-sidebar-rail-width));
 }
 
 :global(html:not([data-platform='darwin']):not([data-windows-titlebar])) .leadingSeat {
@@ -390,7 +390,11 @@
   --dsh-frame-leading-clearance: 84px;
 }
 
-:global(html:not([data-windows-titlebar])) .frame[data-sidebar-collapsed] .centerCol {
+:global(html[data-platform]:not([data-platform='darwin']):not([data-windows-titlebar])) .frame[data-sidebar-rail] {
+  --dsh-frame-leading-clearance: calc(48px - var(--dsh-sidebar-rail-width));
+}
+
+:global(html:not([data-windows-titlebar])) .frame[data-sidebar-collapsed]:not([data-sidebar-rail]) .centerCol {
   border-left: none;
 }
 

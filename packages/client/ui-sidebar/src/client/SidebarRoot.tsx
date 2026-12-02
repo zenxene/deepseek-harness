@@ -187,7 +187,7 @@ export function SidebarRoot({
   )
   // The Windows titlebar hosts the New Session controls while the sidebar is collapsed.
   const openNewSession = (): void => {
-    trackEntryClick({ menu_name: 'new_session', position: windowsTitlebar && collapsed ? 'titlebar' : 'sidebar' })
+    trackEntryClick({ menu_name: 'new_session', position: windowsTitlebar && collapsed && width === 0 ? 'titlebar' : 'sidebar' })
     startSession()
   }
   // The Windows caption menus occupy the strip to the right of these controls
@@ -215,11 +215,10 @@ export function SidebarRoot({
     const controlled = sidebarFocus.current?.getAttribute('aria-controls')?.split(/\s+/) ?? []
     const ownsMenuFocus = controlled.some(id => document.getElementById(id)?.contains(document.activeElement))
     if (sidebarFocus.current !== document.activeElement && !ownsMenuFocus) return
-    const opener = drawer || hiddenColumn
-      ? column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
-      : column.current?.querySelector<HTMLElement>('[data-sidebar-toggle]')
+    const resident = windowsTitlebar ? null : column.current?.ownerDocument.querySelector<HTMLElement>('[data-sidebar-opener]')
+    const opener = resident ?? column.current?.querySelector<HTMLElement>('[data-sidebar-toggle]')
     if (opener != null && !isBehindModal(opener)) focusWithoutRing(opener, { preventScroll: true })
-  }, [drawer, collapsed, hiddenColumn])
+  }, [drawer, collapsed, hiddenColumn, windowsTitlebar])
   const [pointerInside, setPointerInside] = useState(false)
   // Inside is decided by the column's BOX, not by DOM containment, for every
   // pointer move that reaches the column. ui-settings renders its

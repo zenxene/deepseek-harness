@@ -19,14 +19,14 @@ import type { CSSProperties, ReactNode } from 'react'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
-import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
+import { CENTER_MIN, clampWidth, computeColumns, RIGHTBAR_DEFAULT_RATIO, RIGHTBAR_MAX_RATIO, RIGHTBAR_MIN, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_DRAWER_BREAKPOINT } from './columns.ts'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
 
-/** Browser posture supplied by the root registration. */
+/** Browser posture and persisted sidebar preference. */
 export interface AppFrameInjected {
-  hooks: { foldedLandscape: HostObservable<boolean> }
+  hooks: { foldedLandscape: HostObservable<boolean>; keepSidebarRail: HostObservable<boolean> }
 }
 
 /** Full composed props: runtime, child slots, store, locale, and injected posture. */
@@ -133,6 +133,7 @@ export function AppFrame({
   useSessions,
   usePanelInfo,
   useFoldedLandscape,
+  useKeepSidebarRail,
   actions,
   renderSlot,
   t,
@@ -141,6 +142,7 @@ export function AppFrame({
   const frameRef = useRef<HTMLDivElement | null>(null)
   const viewport = layoutInfo.viewportWidth
   const foldedLandscape = useFoldedLandscape(matches => matches)
+  const keepSidebarRail = useKeepSidebarRail(value => value !== false)
 
   // Track the frame's own box (not the window): rAF-throttled ResizeObserver.
   useLayoutEffect(() => {
@@ -184,9 +186,8 @@ export function AppFrame({
     ? 0
     : layoutInfo.sidebar === 0 ? SIDEBAR_DEFAULT : layoutInfo.sidebar
   const rightbarPreference = layoutInfo.rightbar ?? viewport * RIGHTBAR_DEFAULT_RATIO
-  // Desktop reopen controls occupy the frame's shell.leading seat (macOS) or
-  // the Windows caption row; neither platform keeps an icon rail.
-  const collapsedWidth = 0
+  const collapsedWidth = keepSidebarRail && !drawer ? SIDEBAR_COLLAPSED : 0
+  const sidebarRail = sidebarCollapsed && collapsedWidth > 0
   // Opening on a narrow frame collapses the left sidebar. Eligibility must
   // include that space before the occupant's first shown report arrives.
   const normal = computeColumns(
@@ -217,7 +218,7 @@ export function AppFrame({
   // chase the live window edge. The counter restarts the settle window when a
   // re-toggle interrupts a running transition.
   const [animating, setAnimating] = useState(0)
-  const trackToggle = `${sidebarCollapsed}:${layoutInfo.rightbarTrack}:${centeredSidebar}`
+  const trackToggle = `${sidebarCollapsed}:${sidebarRail}:${layoutInfo.rightbarTrack}:${centeredSidebar}`
   const previousToggle = useRef(trackToggle)
   const previousViewport = useRef(viewport)
   // Arm the transition before child layout effects measure the new column widths.
@@ -283,7 +284,9 @@ export function AppFrame({
   // Keep the opener in one frame seat across both sidebar states.
   // Windows native captions keep their controls in the caption row instead.
   // AppFrame.module.css reserves clearance for the seat's rendered controls.
-  const leading = useMemo(() => renderSlot('shell.leading', { collapsed: sidebarCollapsed }), [renderSlot, sidebarCollapsed])
+  const leading = useMemo(() => renderSlot('shell.leading', {
+    collapsed: sidebarCollapsed, railVisible: sidebarRail,
+  }), [renderSlot, sidebarCollapsed, sidebarRail])
   const leadingMounted = !windowsTitlebar
 
   return (
@@ -292,6 +295,7 @@ export function AppFrame({
       className={css.frame}
       style={{
         '--dsh-sidebar-expanded-width': `${layoutInfo.sidebar || SIDEBAR_DEFAULT}px`,
+        '--dsh-sidebar-rail-width': `${sidebarRail ? collapsedWidth : 0}px`,
         ...(windowsTitlebar
           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
         gridTemplateColumns:
@@ -299,6 +303,7 @@ export function AppFrame({
       } as CSSProperties}
       data-sidebar-resident-controls={!windowsTitlebar || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
+      data-sidebar-rail={sidebarRail || undefined}
       data-sidebar-drawer={drawer || undefined}
       data-sidebar-instant={drawer && sidebarCollapsed && sidebarTransition.instant || undefined}
       data-rightbar-collapsed={cols.rightbar === 0 || undefined}
@@ -316,7 +321,7 @@ export function AppFrame({
         onClick={drawerOpen ? () => { actions.toggleSidebar() } : undefined} />}
       <div className={css.sidebarCol}
         style={drawer ? { width: sidebarWidth } : undefined}
-        {...{ inert: sidebarCollapsed && !windowsTitlebar ? '' : undefined }}>
+        {...{ inert: sidebarCollapsed && !sidebarRail && !windowsTitlebar ? '' : undefined }}>
         {sidebar}
       </div>
       <>
