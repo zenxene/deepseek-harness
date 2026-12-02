@@ -313,7 +313,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   /**
-   * Open an existing workspace view and restore its last viewed session.
+   * Restore a Workspace's last viewed Session or open its blank conversation.
    * @param target - a workspace identity, or null to browse ungrouped sessions.
    */
   browseWorkspace(target: WorkspaceTarget): void {
@@ -330,8 +330,12 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const selected = saved !== undefined && member !== undefined && members.includes(member) && summary !== undefined
       && !state.archivedSessionIds.includes(member) ? saved : undefined
     if (selected === undefined) {
-      this.browsing?.record(target)
-      this.clearMain()
+      if (target === null) {
+        this.browsing?.record(null)
+        this.clearMain()
+      } else {
+        void this.openWorkspace(target).catch((reason: unknown) => { console.warn('workspace navigation failed:', reason) })
+      }
       return
     }
     this.replaceMain(selected, this.lifetime.signal, 'reveal', undefined, target)
@@ -361,7 +365,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       throw error
     }
     if (navigation.aborted) return
-    this.replaceMain(sessionId, navigation, 'reveal', beforeOpen)
+    this.replaceMain(sessionId, navigation, 'reveal', beforeOpen, workspaceId)
   }
 
   async forkSession(
@@ -522,7 +526,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {
     const navigationView = this.browsing?.enabled() === true ? this.browsing.current() : undefined
-    if (navigationView?.empty === true && navigationView.active !== undefined) return
+    if (navigationView?.empty === true && navigationView.active === null) return
     const saved = this.selection.getSnapshot()
     if (saved.subagentAddress !== undefined) {
       this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')
@@ -542,7 +546,10 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       && !workspaces.archivedSessionIds.includes(summary.id)) {
       sessionId = await this.restoreBlank(workspace.workspaceId, summary.id)
     }
-    let target = workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)
+    const legacyWorkspace = navigationView?.empty === true
+      ? workspaces.items.find(item => item.workspaceId === navigationView.active)?.workspaceId
+      : undefined
+    let target = legacyWorkspace ?? workspace?.workspaceId ?? recentWorkspace(workspaces.items, sessions.byId)
     if (target === undefined && workspaces.items.length === 0 && sessions.ids.length === 0) {
       const prepared = await this.initializeDefaultWorkspace(navigation)
       if (navigation.aborted) return
@@ -550,7 +557,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
     if (sessionId === undefined && target !== undefined) sessionId = await this.connectWorkspace(target)
     if (sessionId !== undefined && !navigation.aborted) {
-      this.replaceMain(sessionId, navigation, 'preserve')
+      this.replaceMain(sessionId, navigation, 'preserve', undefined, legacyWorkspace)
     }
   }
 

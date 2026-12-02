@@ -177,21 +177,19 @@
 }
 
 /* A hidden macOS column exposes the resident shell.leading seat over the main
-   panel. Reserve the inline band the window chrome occupies, measured from
-   the frame's left edge — traffic lights to x 68, controls at x 88
-   (28 + 8 + 28), then 8px of air. Main panels whose content reaches the
-   top-left corner pad by this. */
+   panel. Reserve space through the measured native opener position, one
+   sidebar button and the following gap. */
 :global([data-platform='darwin']) .frame[data-sidebar-collapsed] {
-  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + 2 * (var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap)));
+  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
 }
 
 /* Fullscreen hides the traffic lights (preload mirrors the window state onto
    html[data-fullscreen]): the seat takes their band and the clearance keeps
-   only the controls (12 + 28 + 8 + 28 + 8). The 12px start matches the
+   only the opener (12 + 28 + 8). The 12px start matches the
    expanded sidebar strip's inline padding (ui-sidebar .topStrip), so
    collapsing never shifts the toggle. */
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-collapsed] {
-  --dsh-frame-leading-clearance: 84px;
+  --dsh-frame-leading-clearance: calc(12px + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .leadingSeat {
@@ -337,7 +335,7 @@
 }
 
 :global([data-platform='darwin']) .frame[data-sidebar-drawer] {
-  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + 2 * (var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap)));
+  --dsh-frame-leading-clearance: calc(var(--dsh-native-navigation-leading, 88px) + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
 }
 
 :global([data-platform='darwin']) .frame[data-sidebar-drawer] .leadingSeat {
@@ -345,7 +343,7 @@
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-drawer] {
-  --dsh-frame-leading-clearance: 84px;
+  --dsh-frame-leading-clearance: calc(12px + var(--dsh-shell-toolbar-control-size) + var(--dsh-shell-toolbar-gap));
 }
 
 :global([data-platform='darwin'][data-fullscreen]) .frame[data-sidebar-drawer] .leadingSeat {

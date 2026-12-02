@@ -17,7 +17,7 @@ export type HeaderLeadingControlsProps =
 /**
  * Sidebar toggle and New Session controls in the frame's window-chrome seat.
  * The frame retains this seat across sidebar states and owns its placement.
- * Web shows only the toggle; Desktop adds New Session while collapsed.
+ * Web and macOS show only the toggle. Other Desktop hosts may add New Session.
  * @param props - Injected sidebar actions, the global access Hook, and the sidebar locale seat.
  * @returns the sidebar toggle, plus New Session on Desktop while access allows `session/create`.
  */
@@ -26,7 +26,7 @@ export function HeaderLeadingControls({
 }: HeaderLeadingControlsProps) {
   // A page whose access snapshot excludes starting a Session keeps only the sidebar toggle here.
   const canStartSession = useRemoteAccess('session/create')
-  const desktop = document.documentElement.hasAttribute('data-platform')
+  const platform = document.documentElement.dataset.platform
   const shortcut = useShortcuts(rows => rows.find(row => row.id === 'sidebar.left.toggle'))
   const newShortcut = useShortcuts(rows => rows.find(row => row.id === 'session.new'))
   const label = t(collapsed ? 'toggle.open' : 'toggle.collapse')
@@ -45,7 +45,7 @@ export function HeaderLeadingControls({
           <IconPanelLeftOutlineRegular size={16} />
         </button>
       </Tooltip>
-      {desktop && collapsed && canStartSession && (
+      {platform !== undefined && platform !== 'darwin' && collapsed && canStartSession && (
         <Tooltip label={t('session.new.label')} shortcutKeys={newShortcut?.keys} delayMs={500}>
           <button
             type="button"

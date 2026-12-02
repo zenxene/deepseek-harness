@@ -1,6 +1,7 @@
 /** Keyless regression coverage for resident controls and workspace navigation. */
 import { fileURLToPath } from 'node:url'
-import { readFile } from 'node:fs/promises'
+import { mkdir, readFile } from 'node:fs/promises'
+import { join } from 'node:path'
 import { chromium } from 'playwright'
 import { expect, it } from 'vitest'
 import { brandString } from '@deepseek-ai/dsh-brand'
@@ -50,6 +51,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       await opener.click()
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(0)
       expect(await opener.boundingBox()).toEqual(nativeSeat)
+      expect(await page.locator('[data-shell-leading] button:visible').count()).toBe(1)
       await opener.click()
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(280)
       expect(await opener.boundingBox()).toEqual(nativeSeat)
@@ -81,6 +83,56 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
         }
       }
       expect(errors.pageErrors).toEqual([])
+    } finally {
+      await browser.close()
+    }
+  } finally {
+    await scaffold.close()
+  }
+})
+
+it.each(['switcher', 'tabs'] as const)('opens a ready composer for an unvisited toolbar workspace (%s)', async (mode) => {
+  const scaffold = await launchWebScaffold()
+  try {
+    await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+    const history = await readFile(new URL('../../../snapshots/web/fresh-round-trip/session.v3.jsonl', import.meta.url), 'utf8')
+    const initialSession = await seedSession(scaffold, history, 'sidebar-navigation-initial-workspace')
+    const destination = join(scaffold.workspaceCwd, 'pojia')
+    await mkdir(destination)
+    const workspace = await scaffold.ctx.workspaceRegistry.create(destination)
+    const browser = await chromium.launch()
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 820 }, locale: 'en-US' })
+      await page.goto(scaffold.authenticatedUrl)
+      const initialRow = page.locator(`[data-row-key="session:${initialSession}"]`)
+      await expect.poll(async () => {
+        if (await initialRow.isVisible()) return true
+        const ungrouped = page.locator('[data-row-key="workspace:"][aria-expanded="false"]')
+        if (await ungrouped.count()) await ungrouped.click()
+        return initialRow.isVisible()
+      }).toBe(true)
+      await initialRow.click()
+      await page.locator('[data-conversation-tabs]').waitFor()
+      await openSettings(page, 'en')
+      const dialog = page.getByRole('dialog', { name: 'Settings', exact: true })
+      await dialog.getByRole('group', { name: 'Workspace navigation', exact: true })
+        .getByRole('button', { name: mode === 'tabs' ? 'Toolbar tabs' : 'Toolbar switcher', exact: true }).click()
+      await dialog.getByRole('button', { name: 'Close', exact: true }).click()
+      const toolbar = page.locator(`[data-workspace-navigation="${mode}"]`)
+      await toolbar.getByRole('button', { name: mode === 'tabs' ? 'Open workspace' : 'Toolbar switcher', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'pojia', exact: true }).click()
+      const conversation = page.locator('[data-conversation-content]')
+      const chip = conversation.getByRole('button', { name: 'Choose workspace', exact: true })
+      await expect.poll(() => chip.textContent(), { timeout: 3000 }).toBe('pojia')
+      const composer = conversation.locator('[data-composer-input][contenteditable="true"]')
+      await composer.fill('A draft in the selected workspace')
+      const sessionId = await conversation.getAttribute('data-conversation-session')
+      expect(sessionId).not.toBeNull()
+      expect(workspace.sessionIds).toContain(sessionId)
+      expect(scaffold.ctx.sessions.get(brandString<SessionId>(sessionId!))?.header.cwd).toBe(destination)
+      await page.reload()
+      await expect.poll(() => chip.textContent()).toBe('pojia')
+      await composer.waitFor()
     } finally {
       await browser.close()
     }

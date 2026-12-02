@@ -185,7 +185,7 @@ describe('SidebarRoot shell', () => {
     expect(screen.queryByRole('tooltip')).toBeNull()
     expect(Array.from(expanded.querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', 'N'])
     cleanup()
-    document.documentElement.dataset.platform = 'darwin'
+    document.documentElement.dataset.platform = 'win32'
     render(<HeaderLeadingControls toggleSidebar={vi.fn()} startSession={vi.fn()} selectPanel={vi.fn()} trackEntryClick={vi.fn()} t={t}
       usePanelInfo={neverHook} useSessions={neverHook} useSessionStatus={neverHook}
       useSessionRetainInfo={neverHook} useContextMenu={contextMenuHook()} useResource={useResource} useWorkspaces={neverHook}
@@ -486,7 +486,7 @@ it('keeps the macOS sidebar toggle in its top strip', () => {
 })
 
 it('wires the shell.leading controls to the shared sidebar actions', () => {
-  document.documentElement.dataset.platform = 'darwin'
+  document.documentElement.dataset.platform = 'win32'
   const toggleSidebar = vi.fn()
   const startSession = vi.fn()
   const trackEntryClick = vi.fn<HeaderLeadingControlsProps['trackEntryClick']>()
@@ -511,12 +511,12 @@ it('wires the shell.leading controls to the shared sidebar actions', () => {
   expect(screen.queryByRole('button', { name: en['session.new.label'] })).toBeNull()
 })
 
-it.each([undefined, 'darwin', 'win32'] as const)('shows the collapsed-header New Session control only on Desktop (%s)', (platform) => {
+it.each([undefined, 'darwin', 'win32'] as const)('keeps macOS and Web collapsed chrome to the opener (%s)', (platform) => {
   if (platform !== undefined) document.documentElement.dataset.platform = platform
   const props = makeHeaderProps()
   render(<HeaderLeadingControls {...props} />)
   expect(screen.getByRole('button', { name: en['toggle.open'] })).toBeTruthy()
-  expect(screen.queryByRole('button', { name: en['session.new.label'] }) !== null).toBe(platform !== undefined)
+  expect(screen.queryByRole('button', { name: en['session.new.label'] }) !== null).toBe(platform === 'win32')
 })
 
 describe('Windows caption New Session analytics', () => {

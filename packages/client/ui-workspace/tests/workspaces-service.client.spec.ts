@@ -335,7 +335,7 @@ function lastOpening(open: MockInstance<UiWorkspaceService['openWorkspace']>): P
 }
 
 describe('UiWorkspaceService', () => {
-  it('switches views without creating sessions and restores the last visited member', () => {
+  it('opens a blank in an unvisited workspace and restores a previously visited member', async () => {
     const first = workspace('first', [sid('old'), sid('new')])
     const second = workspace('second', [sid('elsewhere')])
     const b = bench({
@@ -347,13 +347,16 @@ describe('UiWorkspaceService', () => {
     expect(b.view.getSnapshot().navigationByHost?.['test-host']?.recent[first.workspaceId]).toBe(sid('old'))
     b.uiWorkspace.browseWorkspace(second.workspaceId)
     expect(b.sessions.retain.mock.calls.at(-1)?.[0]).toBe(sid('old'))
-    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.active).toBe(second.workspaceId)
-    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.empty).toBe(true)
+    await vi.waitFor(() => {
+      expect(b.view.getSnapshot().navigationByHost?.['test-host']?.active).toBe(second.workspaceId)
+      expect(b.sessions.retain.mock.calls.findLast(([, options]) => options.source === 'mainView')?.[0]).toBe(sid('created-second'))
+    })
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.empty).toBe(false)
     b.uiWorkspace.openSession(sid('elsewhere'))
     b.uiWorkspace.browseWorkspace(first.workspaceId)
     expect(b.sessions.retain.mock.calls.findLast(([, options]) => options.source === 'mainView')?.[0]).toBe(sid('old'))
     expect(b.view.getSnapshot().navigationByHost?.['test-host']?.empty).toBe(false)
-    expect(b.sessions.create).not.toHaveBeenCalled()
+    expect(b.sessions.create).toHaveBeenCalledExactlyOnceWith({ workspaceId: second.workspaceId })
     b.view.actions.closeNavigationTab('test-host', second.workspaceId)
     expect(b.workspaces.list.getSnapshot().items).toEqual([first, second])
     expect(b.view.getSnapshot().navigationByHost?.['test-host']?.tabs).toEqual([first.workspaceId])
