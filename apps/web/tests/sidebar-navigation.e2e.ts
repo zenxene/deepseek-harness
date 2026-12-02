@@ -18,6 +18,44 @@ async function chooseWorkspaceNavigation(page: Page, setting: Locator, label: st
   expect(await trigger.evaluate(element => document.activeElement === element)).toBe(true)
 }
 
+async function expectTitleToFollowSidebar(opener: Locator, from: number, to: number) {
+  const page = opener.page()
+  const oneshot = await page.evaluateHandle(() => {
+    const toggle = document.querySelector('[data-sidebar-opener]')!
+    const frame = toggle.closest('[data-sidebar-resident-controls]')!
+    const sidebar = frame.querySelector('[data-slot="sidebar"]')!.parentElement!
+    const header = frame.querySelector('[data-conversation-header-leading]')!.closest('header')!
+    const title = header.querySelector('nav')!
+    const read = () => ({
+      width: sidebar.getBoundingClientRect().width,
+      titleX: title.getBoundingClientRect().left,
+    })
+    const samples = [read()]
+    const trajectory = new Promise<typeof samples>((resolve) => {
+      const collect = () => {
+        samples.push(read())
+        if (frame.hasAttribute('data-animating')) requestAnimationFrame(collect)
+        else resolve(samples)
+      }
+      toggle.addEventListener('click', () => requestAnimationFrame(collect), { once: true })
+    })
+    return { trajectory }
+  })
+  try {
+    await opener.click()
+    const samples = await oneshot.evaluate(tap => tap.trajectory)
+    expect(samples[0]?.width).toBe(from)
+    expect(samples.at(-1)?.width).toBe(to)
+    expect(samples.some(({ width }) => width > Math.min(from, to) && width < Math.max(from, to))).toBe(true)
+    const direction = Math.sign(to - from)
+    const reverseMotion = samples.slice(1).reduce((distance, { titleX }, index) =>
+      distance + Math.max(0, direction * (samples[index]!.titleX - titleX)), 0)
+    expect(reverseMotion, JSON.stringify(samples)).toBeLessThanOrEqual(1)
+  } finally {
+    await oneshot.dispose()
+  }
+}
+
 it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each workspace navigation mode (%s)', async (colorScheme) => {
   const scaffold = await launchWebScaffold({
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
@@ -76,12 +114,13 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       await keepIcons.click()
       await settings.getByRole('button', { name: 'Close', exact: true }).click()
       await page.reload()
+      await row.click()
       await opener.waitFor()
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 280, 0)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(0)
       expect(await sidebar.getAttribute('inert')).not.toBeNull()
       expect(await opener.boundingBox()).toEqual(before)
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 0, 280)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(280)
 
       // The preload marker tests macOS CSS geometry, without pretending this is Electron.
@@ -89,11 +128,11 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       const nativeSeat = await opener.boundingBox()
       expect(nativeSeat?.x).toBe(88)
       expect(nativeSeat!.y + nativeSeat!.height / 2).toBe(23)
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 280, 0)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(0)
       expect(await opener.boundingBox()).toEqual(nativeSeat)
       expect(await page.locator('[data-shell-leading] button:visible').count()).toBe(1)
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 0, 280)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(280)
       expect(await opener.boundingBox()).toEqual(nativeSeat)
       await page.evaluate(() => { delete document.documentElement.dataset.platform })

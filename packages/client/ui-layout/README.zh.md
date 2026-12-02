@@ -40,7 +40,7 @@ root 作用域的单一 `shell.bottom` slot 横跨三列下方的整行。占用
 <a id="window-chrome-seat"></a>
 ### 窗口 chrome 座
 
-除原生 Windows 顶栏外，框架在侧栏展开与收起时始终挂载同一个 root 作用域的 `shell.leading` 座。macOS 桌面（preload 设置 `html[data-platform='darwin']`）将开关固定在 hiddenInset 红绿灯旁，普通 Web 将其放在左侧起点。侧栏隐藏时发布 `--dsh-frame-leading-clearance`，让主面板控件避开常驻按钮。macOS 还为入口页面发布 `--dsh-frame-top-clearance`（46px）。各 chrome 行以 `data-window-drag` 标记拖拽区，由 ui-web base.css 提供 darwin 拖拽规则，控件自行排除拖拽。
+除原生 Windows 顶栏外，框架在侧栏展开与收起时始终挂载同一个 root 作用域的 `shell.leading` 座。macOS 桌面（preload 设置 `html[data-platform='darwin']`）将开关固定在 hiddenInset 红绿灯旁，Web 将其放在左侧起点。`--dsh-frame-leading-clearance` 随侧栏轨道同步过渡，开合全程让主面板控件避开常驻按钮。macOS 还为入口页面发布 `--dsh-frame-top-clearance`（46px）。各 chrome 行以 `data-window-drag` 标记拖拽区，由 ui-web base.css 提供 darwin 拖拽规则，控件自行排除拖拽。
 
 Windows Electron 的 `data-windows-titlebar` 标记在所有列上方预留顶栏高度，。下方侧栏按偏好保留图标栏或完全收起。内容区仅左上角保留 16px 圆角，其余角和内部交界处保持直角。框架发布 `--dsh-windows-content-radius` 和 `--dsh-windows-sidebar-width`，供 ui-sidebar-right 的全屏圆角及侧栏避让使用。普通 Web 文档不会获得该标记；macOS 保留其独立布局。
 

@@ -4,6 +4,12 @@
   initial-value: transparent;
 }
 
+@property --dsh-frame-leading-clearance {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
 .frame {
   position: relative; /* anchors the drag handles, which straddle column borders */
   display: grid;
@@ -20,7 +26,11 @@
    an eased track chases the live window edge and the centre column visibly
    rubber-bands while the user resizes the window. */
 .frame[data-animating] {
-  transition: grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+  /* Move title and context clearance with the track so their contents keep
+     moving in the same direction as the pane. */
+  transition:
+    grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out),
+    --dsh-frame-leading-clearance var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
 /* Dragging writes widths at pointer cadence; easing them would detach the
