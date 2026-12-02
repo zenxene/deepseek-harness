@@ -1,3 +1,9 @@
+@property --dsh-sidebar-rail-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 .frame {
   position: relative; /* anchors the drag handles, which straddle column borders */
   display: grid;
@@ -62,6 +68,25 @@
   min-width: 0;
   overflow: hidden;
   background: var(--dsw-specific-sidebar-fill);
+}
+
+.frame:not([data-sidebar-drawer]) .sidebarCol {
+  --dsh-sidebar-content-fill: transparent;
+  background-image: linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill));
+}
+
+.frame[data-sidebar-rail] .sidebarCol {
+  --dsh-sidebar-rail-fill: var(--dsw-alias-bg-base);
+}
+
+.frame[data-animating]:not([data-sidebar-drawer]) .sidebarCol {
+  transition: --dsh-sidebar-rail-fill var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame[data-animating]:not([data-sidebar-drawer]) .sidebarCol {
+    transition: none;
+  }
 }
 
 .centerCol {
@@ -136,6 +161,7 @@
      Every layer stays transparent so vibrancy shows; ui-theme sets each
      palette's wash strength and tint. */
   background:
+    linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill)),
     linear-gradient(
       to bottom,
       var(--dsw-specific-sidebar-wash-top),
@@ -152,8 +178,14 @@
    them with a 90%-opaque fill of the same token in both themes. */
 @media (prefers-reduced-transparency: reduce) {
   :global([data-platform='darwin']) .frame:not([data-sidebar-drawer]) .sidebarCol {
-    background: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent);
+    background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent);
+    background-image: linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill));
   }
+}
+
+/* Paint the settled rail with the same solid background as the main pane. */
+:global(html) .frame[data-sidebar-rail]:not([data-animating]) .sidebarCol {
+  background: var(--dsw-alias-bg-base);
 }
 
 :global([data-platform='darwin']) .centerCol {
@@ -170,8 +202,7 @@
   background: var(--dsw-alias-bg-base);
 }
 
-/* The darwin closed sidebar has no rail: the centre reaches the window edge,
-   where a separator would draw a seam against nothing. */
+/* A fully closed sidebar lets the centre reach the window edge. */
 :global([data-platform='darwin']) [data-sidebar-collapsed]:not([data-sidebar-rail]) .centerCol {
   border-left: none;
 }
@@ -396,6 +427,20 @@
 
 :global(html:not([data-windows-titlebar])) .frame[data-sidebar-collapsed]:not([data-sidebar-rail]) .centerCol {
   border-left: none;
+}
+
+:global(html:not([data-windows-titlebar])) .frame[data-sidebar-rail] .centerCol {
+  border-left-color: transparent;
+}
+
+:global(html:not([data-windows-titlebar])) .frame[data-animating]:not([data-sidebar-drawer]) .centerCol {
+  transition: border-left-color var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global(html:not([data-windows-titlebar])) .frame[data-animating]:not([data-sidebar-drawer]) .centerCol {
+    transition: none;
+  }
 }
 
 .contextSeat {
