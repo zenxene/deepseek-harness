@@ -27,6 +27,14 @@ function resolveContentWidth(columnWidth: number, preference: number | null): nu
   return Math.max(680, Math.min(columnWidth * 0.64, 880))
 }
 
+/** Publish the width used by the transcript and composer. */
+function publishContentWidth(container: HTMLDivElement, preference: number | null): void {
+  const property = '--dsh-chat-content-width'
+  const width = `${resolveContentWidth(container.offsetWidth, preference)}px`
+  // A sidebar slide can resize the body without moving the content off its width clamp.
+  if (container.style.getPropertyValue(property) !== width) container.style.setProperty(property, width)
+}
+
 /** Convert a wheel event's vertical delta to scrollport pixels. */
 function wheelDeltaY(event: React.WheelEvent, scrollport: HTMLElement): number {
   if (event.deltaMode === WHEEL_DELTA_LINE) {
@@ -134,39 +142,29 @@ function WidthHandle(props: {
  * @returns two active-phase width handles, or no controls outside the active phase.
  */
 export function ConversationWidthControls({ container, phase }: ConversationWidthControlsProps) {
-  const publishWidths = useCallback((container: HTMLDivElement): void => {
-    const target = container.parentElement ?? container
-    const column = container.offsetWidth
-    target.style.setProperty('--dsh-conversation-column-width', `${column}px`)
-    const preference = readWidthPreference()
-    if (preference === null) target.style.removeProperty('--dsh-chat-user-width')
-    else target.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(column, preference)}px`)
-  }, [])
-
   useLayoutEffect(() => {
     if (container === null) return
-    const observer = new ResizeObserver(() => { publishWidths(container) })
+    const publish = () => { publishContentWidth(container, readWidthPreference()) }
+    const observer = new ResizeObserver(publish)
     observer.observe(container)
-    publishWidths(container)
+    publish()
     return () => { observer.disconnect() }
-  }, [container, publishWidths])
+  }, [container])
 
   const onStart = useCallback((): number => {
     if (container === null) return 680
     return resolveContentWidth(container.offsetWidth, readWidthPreference())
   }, [container])
   const onDrag = useCallback((width: number): void => {
-    if (container === null) return
-    const target = container.parentElement ?? container
-    target.style.setProperty('--dsh-chat-user-width', `${resolveContentWidth(container.offsetWidth, width)}px`)
+    if (container !== null) publishContentWidth(container, width)
   }, [container])
   const onCommit = useCallback((width: number): void => {
     if (container === null) return
     localStorage.setItem(WIDTH_PREF_KEY, `${resolveContentWidth(container.offsetWidth, width)}`)
   }, [container])
   const onEnd = useCallback((): void => {
-    if (container !== null) publishWidths(container)
-  }, [container, publishWidths])
+    if (container !== null) publishContentWidth(container, readWidthPreference())
+  }, [container])
 
   if (container === null || phase !== 'active') return null
   return (['left', 'right'] as const).map(side => (
