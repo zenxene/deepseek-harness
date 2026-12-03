@@ -99,7 +99,7 @@ These limits define the current layout behavior. They are current package constr
 
 - **Panel geometry is transient** — reload restores the sidebar default and the right panel hidden; each dragged width is one frame-wide preference, not a per-Session fact.
 - **Extremely narrow windows** — after the right panel closes, the center may still fall below 400px; browser drawers reserve no sidebar width below 768px.
-- **Column transitions** — a discrete open or close eases the tracks over 200 ms. The left rail blends into the canvas on that curve and joins the centre along a square edge. The right track is capped by live space beside the centre, and its leading edge carries the dock and resize handle. Drags and instant presentation switches run without transitions.
+- **Column transitions** — a discrete open or close eases the tracks over 200 ms. The sidebar backing extends behind the main pane’s rounded corners. The rail fill and corner radius follow the track as it closes or reopens. The right track is capped by live space beside the centre, and its leading edge carries the dock and resize handle. Drags and instant presentation switches run without transitions.
 - **No scroll anchoring during squeeze reflow** — layout changes may move the reader's viewport.
 
 <a id="dev-note"></a>

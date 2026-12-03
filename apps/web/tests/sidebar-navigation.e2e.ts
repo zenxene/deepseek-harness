@@ -30,8 +30,9 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
     const read = () => ({
       width: sidebar.getBoundingClientRect().width,
       titleX: title.getBoundingClientRect().left,
-      topRadius: getComputedStyle(center).borderTopLeftRadius,
-      bottomRadius: getComputedStyle(center).borderBottomLeftRadius,
+      topRadius: parseFloat(getComputedStyle(center).borderTopLeftRadius),
+      bottomRadius: parseFloat(getComputedStyle(center).borderBottomLeftRadius),
+      railFill: getComputedStyle(sidebar).getPropertyValue('--dsh-sidebar-rail-fill'),
     })
     const samples = [read()]
     const trajectory = new Promise<typeof samples>((resolve) => {
@@ -50,7 +51,17 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
     expect(samples[0]?.width).toBe(from)
     expect(samples.at(-1)?.width).toBe(to)
     expect(samples.some(({ width }) => width > Math.min(from, to) && width < Math.max(from, to))).toBe(true)
-    expect(samples.every(({ topRadius, bottomRadius }) => topRadius === '0px' && bottomRadius === '0px')).toBe(true)
+    for (const { width, topRadius, bottomRadius, railFill } of samples) {
+      const closedWidth = Math.min(from, to)
+      const openProgress = (width - closedWidth) / (Math.max(from, to) - closedWidth)
+      expect(topRadius).toBeCloseTo(12 * openProgress, 1)
+      expect(bottomRadius).toBe(topRadius)
+      if (closedWidth > 0) {
+        const channels = railFill.match(/[\d.]+/g)?.map(Number)
+        expect(channels?.length).toBeGreaterThanOrEqual(3)
+        expect(channels?.[3] ?? 1).toBeCloseTo(1 - openProgress, 2)
+      }
+    }
     const direction = Math.sign(to - from)
     const reverseMotion = samples.slice(1).reduce((distance, { titleX }, index) =>
       distance + Math.max(0, direction * (samples[index]!.titleX - titleX)), 0)
@@ -144,7 +155,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       const sidebar = page.locator('[data-slot="sidebar"]').locator('..')
       const original = await opener.elementHandle()
       const before = await opener.boundingBox()
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 280, 56)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(56)
       const plugins = sidebar.getByRole('button', { name: 'Plugins', exact: true })
       await plugins.click({ trial: true })
@@ -152,7 +163,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       expect(await sidebar.getAttribute('inert')).toBeNull()
       expect(await opener.boundingBox()).toEqual(before)
       expect(await opener.evaluate((el, previous) => el === previous, original)).toBe(true)
-      await opener.click()
+      await expectTitleToFollowSidebar(opener, 56, 280)
       await expect.poll(() => sidebar.evaluate(el => el.getBoundingClientRect().width)).toBe(280)
 
       await openSettings(page, 'en')
