@@ -605,7 +605,7 @@ describe('web e2e: shipped right Sidebar', () => {
       const viewport = page.viewportSize()
       if (viewport === null) throw new Error('expected a fixed viewport')
       await expect.poll(async () => await panel.boundingBox()).toEqual(fullscreenBox(viewport))
-      expect(await expandOf(page).count()).toBe(0)
+      expect(await expandOf(page).isVisible()).toBe(false)
       expect(await frame.locator('[data-side="rightbar"]').count()).toBe(0)
       await shot(page, '03-fullscreen-panel')
 
@@ -823,7 +823,7 @@ describe('web e2e: shipped right Sidebar', () => {
         await expect.poll(async () => await panel.getAttribute('data-sidebar-right-panel')).toBe('fullscreen')
         await expect.poll(async () => await width(panel)).toBe(768)
         await expect.poll(() => frame.getAttribute('data-rightbar-fullscreen')).toBe('true')
-        expect(await expandOf(page).count()).toBe(0)
+        expect(await expandOf(page).isVisible()).toBe(false)
         expect(await frame.locator('[data-side="rightbar"]').count()).toBe(0)
         await column.page().locator('[data-sidebar-right-mode="push"]').click()
         await expect.poll(async () => await column.locator('[data-sidebar-right-open]').count()).toBe(0)
@@ -1431,7 +1431,7 @@ describe('web e2e: shipped right Sidebar', () => {
       await column.waitFor({ state: 'attached', timeout: 15_000 })
       await expect.poll(async () => await tabTitles(column)).toEqual(titles)
       await expect.poll(async () => await frame.getAttribute('data-rightbar-collapsed')).toBe(null)
-      expect(await expandOf(page).count()).toBe(0)
+      expect(await expandOf(page).isVisible()).toBe(false)
       expect(await column.locator('[data-sidebar-right-open]').count()).toBe(1)
     })
 

@@ -1,13 +1,11 @@
 // @vitest-environment jsdom
 import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /**
- * Mobile devices preserve the header control's identity; desktops release
- * its header space while open.
+ * The header control keeps its identity and footprint while hidden.
  */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
 import { useSyncExternalStore } from 'react'
-import * as uiPrimitives from '@deepseek-ai/dsh-client-ui-primitives'
 import type { GlobalStandardProps, SessionStandardProps } from '@deepseek-ai/dsh-client-ui-slots'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
@@ -17,10 +15,7 @@ import type { ExpandButtonProps } from '../src/client/shell/ExpandButton.tsx'
 import { createSidebarRightStore } from '../src/client/stores.ts'
 
 const SESSION = 's-test' as SessionId
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-})
+afterEach(cleanup)
 const unused = (): never => { throw new Error('This isolated component does not consume framework hooks') }
 const standard: GlobalStandardProps & SessionStandardProps = {
   sessionId: SESSION, useSession: unused, useProjection: unused, useConversation: unused,
@@ -41,8 +36,7 @@ function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapsho
 }
 
 /** Mount the button over its real store and an empty shortcut catalog. */
-function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = [], mobile = false) {
-  vi.spyOn(uiPrimitives, 'isMobileDevice').mockReturnValue(mobile)
+function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = []) {
   const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'Start' })).create()
   const props: ExpandButtonProps = {
     ...standard,
@@ -61,7 +55,7 @@ function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = [], mobile = f
 describe('ExpandButton', () => {
   it('advertises the configured expand binding', async () => {
     const { instance, control, view } = mountButton([{ id: 'sidebar.right.toggle' as never, label: 'Toggle', aliases: [],
-      binding: null, keys: ['Ctrl', 'B'], aria: 'Control+B', modified: true, conflicts: [], issue: null }], true)
+      binding: null, keys: ['Ctrl', 'B'], aria: 'Control+B', modified: true, conflicts: [], issue: null }])
     expect(control()?.getAttribute('aria-keyshortcuts')).toBe('Control+B')
     fireEvent.pointerEnter(control()!)
     const tooltip = await view.findByRole('tooltip')
@@ -77,13 +71,17 @@ describe('ExpandButton', () => {
     expect(button.getAttribute('aria-label')).toBe('chrome.expandAria')
     fireEvent.click(button)
     expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(true)
-    expect(control()).toBeNull()
+    expect(control()).toBe(button)
+    expect(button.disabled).toBe(true)
+    expect(button.getAttribute('aria-hidden')).toBe('true')
     act(() => { instance.actions.setExpanded(SESSION, false) })
-    expect(control()?.disabled).toBe(false)
+    expect(control()).toBe(button)
+    expect(button.disabled).toBe(false)
+    expect(button.hasAttribute('aria-hidden')).toBe(false)
   })
 
-  it.each(['push', 'fullscreen'] as const)('retains the disabled control through mobile %s panel opening and closing', (mode) => {
-    const { instance, control } = mountButton([], true)
+  it.each(['push', 'fullscreen'] as const)('retains the disabled control through %s panel opening and closing', (mode) => {
+    const { instance, control } = mountButton()
     const button = control()
     if (button === null) throw new Error('expected the expand control')
     act(() => {
@@ -95,17 +93,5 @@ describe('ExpandButton', () => {
     act(() => { instance.actions.setExpanded(SESSION, false) })
     expect(control()).toBe(button)
     expect(button.disabled).toBe(false)
-  })
-
-  it('releases header space for a manually fullscreen panel on desktop', () => {
-    const { instance, control } = mountButton()
-    act(() => {
-      instance.actions.setMode(SESSION, 'fullscreen')
-      instance.actions.setExpanded(SESSION, true)
-    })
-    expect(instance.getSnapshot().bySession[SESSION]?.layout.mode).toBe('fullscreen')
-    expect(control()).toBeNull()
-    act(() => { instance.actions.setExpanded(SESSION, false) })
-    expect(control()?.disabled).toBe(false)
   })
 })

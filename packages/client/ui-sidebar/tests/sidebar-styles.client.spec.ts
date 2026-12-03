@@ -125,7 +125,7 @@ describe('SidebarRoot.module.css', () => {
   })
 
   it('moves the upper controls while the settings seat only fades', () => {
-    const animation = 'rail-in 150ms var(--ds-ease-in-out) backwards'
+    const animation = 'rail-in var(--ds-transition-duration-fast) var(--ds-ease-in-out) backwards'
     for (const selector of [
       '.railIn .iconButton',
       ROW_CONTENT,
@@ -134,7 +134,7 @@ describe('SidebarRoot.module.css', () => {
       expect(declarations(selector)?.get('animation')).toBe(animation)
     }
     expect(declarations('.railIn .footArea')?.get('animation')).toBe(
-      'rail-fade-in 150ms var(--ds-ease-in-out) backwards',
+      'rail-fade-in var(--ds-transition-duration-fast) var(--ds-ease-in-out) backwards',
     )
     expect(css).toMatch(
       /@keyframes rail-in\s*\{\s*from\s*\{\s*opacity: 0;\s*transform: translateX\(49px\);\s*}\s*}/,
@@ -146,7 +146,7 @@ describe('SidebarRoot.module.css', () => {
     // The row renders its content through the HOC slot, so the renderer's
     // display:contents anchor is the row's only child; the shell's New-session
     // button and the occupant's own controls are the anchor's children.
-    expect(declarations(ROW_CONTENT)?.get('animation')).toBe('rail-in 150ms var(--ds-ease-in-out) backwards')
+    expect(declarations(ROW_CONTENT)?.get('animation')).toBe('rail-in var(--ds-transition-duration-fast) var(--ds-ease-in-out) backwards')
     expect(reducedMotion()).toContain(ROW_CONTENT)
     for (const selector of declaredSelectors()) {
       if (!selector.includes('.newSessionRow')) continue

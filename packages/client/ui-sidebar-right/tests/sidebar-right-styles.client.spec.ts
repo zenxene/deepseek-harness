@@ -6,16 +6,17 @@ import { describe, expect, it } from 'vitest'
 const css = readFileSync(fileURLToPath(new URL('../src/client/shell/SidebarRight.module.css', import.meta.url)), 'utf8')
   .replace(/\/\*[\s\S]*?\*\//g, ' ')
 const host = String.raw`:global\(\[data-dockkit-host='dock'\]\)`
+const fullscreen = String.raw`\.panel\[data-sidebar-right-panel='fullscreen'\]`
 
 describe('SidebarRight.module.css', () => {
-  it('starts docked items mounted by an opening at the closed position', () => {
-    expect(css).toMatch(new RegExp(String.raw`@starting-style\s*\{\s*\.panel\[data-sidebar-right-opening\] ${host},[^{}]*\{`
+  it('starts newly mounted fullscreen items at the closed position', () => {
+    expect(css).toMatch(new RegExp(String.raw`@starting-style\s*\{\s*${fullscreen}\[data-sidebar-right-opening\] :is\(${host},[^{}]*\{`
       + String.raw`\s*transform: translateX\(var\(--dsh-sidebar-width\)\);\s*}\s*}`))
   })
 
   it('removes the open slide as well as the close slide for reduced motion', () => {
     expect(css).toMatch(new RegExp(String.raw`@media \(prefers-reduced-motion: reduce\)\s*\{[^{}]*`
-      + String.raw`\.panel\[data-sidebar-right-open\] ${host}[^{}]*\{\s*transition: none;\s*}`))
+      + String.raw`${fullscreen}\[data-sidebar-right-open\] :is\(${host}[^{}]*\{\s*transition: none;\s*}`))
   })
 
   it('draws the reveal glow inside a docked pane above sticky code banners, and outside a floating panel over its own shadow', () => {

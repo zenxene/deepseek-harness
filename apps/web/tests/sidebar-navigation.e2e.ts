@@ -24,11 +24,14 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
     const toggle = document.querySelector('[data-sidebar-opener]')!
     const frame = toggle.closest('[data-sidebar-resident-controls]')!
     const sidebar = frame.querySelector('[data-slot="sidebar"]')!.parentElement!
+    const center = frame.querySelector('[data-rightbar-col]')!.previousElementSibling!
     const header = frame.querySelector('[data-conversation-header-leading]')!.closest('header')!
     const title = header.querySelector('nav')!
     const read = () => ({
       width: sidebar.getBoundingClientRect().width,
       titleX: title.getBoundingClientRect().left,
+      topRadius: getComputedStyle(center).borderTopLeftRadius,
+      bottomRadius: getComputedStyle(center).borderBottomLeftRadius,
     })
     const samples = [read()]
     const trajectory = new Promise<typeof samples>((resolve) => {
@@ -47,6 +50,7 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
     expect(samples[0]?.width).toBe(from)
     expect(samples.at(-1)?.width).toBe(to)
     expect(samples.some(({ width }) => width > Math.min(from, to) && width < Math.max(from, to))).toBe(true)
+    expect(samples.every(({ topRadius, bottomRadius }) => topRadius === '0px' && bottomRadius === '0px')).toBe(true)
     const direction = Math.sign(to - from)
     const reverseMotion = samples.slice(1).reduce((distance, { titleX }, index) =>
       distance + Math.max(0, direction * (samples[index]!.titleX - titleX)), 0)
@@ -54,6 +58,63 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
   } finally {
     await oneshot.dispose()
   }
+}
+
+async function expectDockToFollowTrack(page: Page) {
+  await page.setViewportSize({ width: 1025, height: 850 })
+  const opener = page.locator('[data-sidebar-right-expand]')
+  await page.locator('[data-sidebar-right-panel]').waitFor({ state: 'attached' })
+  const trajectory = await opener.evaluateHandle((toggle) => {
+    const frame = toggle.closest('[data-sidebar-resident-controls]')!
+    const track = frame.querySelector('[data-rightbar-col]')!
+    const center = track.previousElementSibling!
+    const more = center.querySelector('button[aria-label="More actions"]')!
+    const panel = track.querySelector('[data-sidebar-right-panel]')!
+    const read = () => {
+      const handle = frame.querySelector('[data-side="rightbar"]')?.getBoundingClientRect()
+      return {
+        center: center.getBoundingClientRect().right,
+        dock: panel.getBoundingClientRect().left,
+        more: more.getBoundingClientRect().left,
+        handle: handle && handle.left + handle.width / 2,
+      }
+    }
+    const motion = new Promise<ReturnType<typeof read>[]>((resolve) => {
+      toggle.addEventListener('click', () => {
+        const samples = [read()]
+        const start = performance.now()
+        const collect = () => {
+          samples.push(read())
+          if (performance.now() - start < 400 || frame.hasAttribute('data-animating')) requestAnimationFrame(collect)
+          else resolve(samples)
+        }
+        requestAnimationFrame(collect)
+      }, { once: true, capture: true })
+    })
+    return { motion }
+  })
+  try {
+    await opener.click()
+    const samples = await trajectory.evaluate(result => result.motion)
+    expect(samples[0]?.center).toBe(1025)
+    expect(samples.at(-1)?.center).toBe(680)
+    expect(samples.some(({ center }) => center < 1025 && center > 680)).toBe(true)
+    for (const [index, sample] of samples.entries()) {
+      expect(Math.abs(sample.dock - sample.center)).toBeLessThanOrEqual(1)
+      if (sample.handle !== undefined) expect(Math.abs(sample.handle - sample.center)).toBeLessThanOrEqual(1)
+      if (index === 0) continue
+      const previous = samples[index - 1]!
+      expect(sample.center - previous.center).toBeLessThanOrEqual(1)
+      expect(sample.more - previous.more).toBeLessThanOrEqual(1)
+    }
+    expect(await opener.isVisible()).toBe(false)
+    await page.locator('[data-sidebar-right-toggle]').click()
+    await opener.waitFor()
+    await expect.poll(() => page.locator('[data-rightbar-col]').evaluate(el => el.getBoundingClientRect().width)).toBe(0)
+  } finally {
+    await trajectory.dispose()
+  }
+  await page.setViewportSize({ width: 1280, height: 850 })
 }
 
 it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each workspace navigation mode (%s)', async (colorScheme) => {
@@ -79,6 +140,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       await page.locator('[data-conversation-tabs]').waitFor()
       const opener = page.locator('[data-sidebar-opener]')
       await opener.waitFor()
+      await expectDockToFollowTrack(page)
       const sidebar = page.locator('[data-slot="sidebar"]').locator('..')
       const original = await opener.elementHandle()
       const before = await opener.boundingBox()

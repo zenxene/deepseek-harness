@@ -29,8 +29,8 @@
   /* Move title and context clearance with the track so their contents keep
      moving in the same direction as the pane. */
   transition:
-    grid-template-columns var(--ds-transition-duration-slow) var(--ds-ease-in-out),
-    --dsh-frame-leading-clearance var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+    grid-template-columns var(--ds-transition-duration) var(--ds-ease-in-out),
+    --dsh-frame-leading-clearance var(--ds-transition-duration) var(--ds-ease-in-out);
 }
 
 /* Dragging writes widths at pointer cadence; easing them would detach the
@@ -111,12 +111,6 @@
 
 :global(html:not([data-windows-titlebar])) .frame:not([data-sidebar-drawer]) .centerCol {
   border-left: 0.5px solid var(--dsw-alias-border-l3);
-}
-
-/* Only the exposed sidebar join is rounded; adjoining content panes stay flush. */
-.frame:not([data-sidebar-drawer]):not([data-sidebar-collapsed]) .centerCol {
-  border-radius: var(--dsw-radius-md) 0 0 var(--dsw-radius-md);
-  corner-shape: round;
 }
 
 .mainPanel {
@@ -203,15 +197,6 @@
   border-left: 0.5px solid var(--dsw-alias-border-l3);
 }
 
-/* The right track paints the base ground on the transparent frame: while the
-   track and the occupant's translateX slide ride the same curve, the grid
-   eases in layout and the transform on the compositor, so frames where they
-   diverge would otherwise show vibrancy glass between the centre's right edge
-   and the incoming panel. The occupant's opaque panel covers this at rest. */
-:global([data-platform='darwin']) .rightbarCol {
-  background: var(--dsw-alias-bg-base);
-}
-
 /* A fully closed sidebar lets the centre reach the window edge. */
 :global([data-platform='darwin']) [data-sidebar-collapsed]:not([data-sidebar-rail]) .centerCol {
   border-left: none;
@@ -276,11 +261,14 @@
   touch-action: none;
 }
 
-/* Rides the same curve as the tracks so the pill stays on the moving border
-   during collapse/expand; instant at steady state (viewport-driven moves)
-   and while dragging. */
-.frame[data-animating] .handle {
-  transition: left var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+/* The right resize strip follows the same grid line as the dock. */
+.handle[data-side='rightbar'] {
+  grid-column-start: 3;
+  left: 0;
+}
+
+.frame[data-animating] .handle:where([data-side='sidebar']) {
+  transition: left var(--ds-transition-duration) var(--ds-ease-in-out);
 }
 
 .frame[data-dragging] .handle {
@@ -301,13 +289,8 @@
   }
 }
 
-/*
- * The right column never clips: its occupant anchors a fixed-width panel to the
- * column's right edge (the frame's edge, which never moves) and lets the track
- * decide whether the centre makes room. With no track the panel hangs over the
- * centre from a zero-width column, and while the track animates the panel stays
- * where it is. The occupant draws its own left border.
- */
+/* The dock uses the track's width. Fullscreen panels extend left from its
+   trailing edge and floating panes keep their viewport positioning. */
 .rightbarCol {
   grid-column: 3;
   grid-row: 1;

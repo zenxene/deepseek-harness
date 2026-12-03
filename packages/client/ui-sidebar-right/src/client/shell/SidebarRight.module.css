@@ -9,12 +9,9 @@
  * One content tree uses the frame's width normally and fills the viewport in
  * fullscreen. The frame retains a shown wide panel's track in both modes.
  *
- * Hidden, docked Grid items translate off the frame's right edge rather than
- * unmounted, so showing and hiding are one slide in both presentations. The
- * transform rides the same variables as the frame's track transition (ui-theme
- * base.css); while squeezing, the panel's left edge and the conversation's right
- * edge therefore travel together. Visibility flips after the slide so the box
- * is out of reach once off-edge, and flips back before the slide starts.
+ * The normal track carries and clips the dock as it grows or shrinks. The
+ * dock's contents keep their resolved width throughout the slide. Fullscreen
+ * instead moves dock items over the frame.
  *
  * The normal panel is below frame overlays (20); fullscreen (40) covers the
  * frame and remains below independently floating panels (60). The common
@@ -38,51 +35,43 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  /* Hidden docked items sit past the frame's right edge. Unclipped, they widen
-     the frame's scrollable overflow, and a caret reveal (PageUp in a text field
-     outside macOS) scrolls the `overflow: hidden` frame sideways. `clip` keeps
-     that overflow here without making the panel a scroll container, and does
-     not clip fixed floating children, whose containing block is the viewport. */
+  /* Clip the dock at the frame edge. Fixed floating panes use the viewport. */
   overflow: clip;
   pointer-events: none;
 }
 
-/* Only docked Grid items slide. Their common ancestor remains untransformed
-   and without a stacking context, so fixed floating children escape. */
-.panel :global([data-dockkit-host='dock']),
-.panel :global([data-dockkit-empty]),
-.panel :global([data-dockkit-divider]) {
-  transform: translateX(var(--dsh-sidebar-width));
+.panel :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
   visibility: hidden;
+  transition: visibility 0s linear var(--ds-transition-duration);
+}
+
+.panel[data-sidebar-right-open] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
+  visibility: visible;
+  transition: none;
+}
+
+/* The fullscreen transform belongs to individual dock items so floating
+   panes retain viewport positioning. */
+.panel[data-sidebar-right-panel='fullscreen'] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
+  transform: translateX(var(--dsh-sidebar-width));
   backface-visibility: hidden;
   transition:
     transform var(--ds-transition-duration-slow) var(--ds-ease-in-out),
     visibility 0s linear var(--ds-transition-duration-slow);
 }
 
-.panel[data-sidebar-right-opening] :global([data-dockkit-host='dock']),
-.panel[data-sidebar-right-opening] :global([data-dockkit-empty]),
-.panel[data-sidebar-right-opening] :global([data-dockkit-divider]) {
+.panel[data-sidebar-right-opening] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
   will-change: transform;
 }
 
-.panel[data-sidebar-right-open] :global([data-dockkit-host='dock']),
-.panel[data-sidebar-right-open] :global([data-dockkit-empty]),
-.panel[data-sidebar-right-open] :global([data-dockkit-divider]) {
+.panel[data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
   transform: none;
-  visibility: visible;
-  backface-visibility: hidden;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }
 
-/* An item mounted by the opening has no closed style to slide from; it starts
-   at the closed position like the items already mounted. Only an opening
-   marks the panel, so items that mount while it stays open, or that a
-   Session switch shows, appear in place. */
+/* A newly mounted fullscreen item starts at the window edge during entry. */
 @starting-style {
-  .panel[data-sidebar-right-opening] :global([data-dockkit-host='dock']),
-  .panel[data-sidebar-right-opening] :global([data-dockkit-empty]),
-  .panel[data-sidebar-right-opening] :global([data-dockkit-divider]) {
+  .panel[data-sidebar-right-panel='fullscreen'][data-sidebar-right-opening] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
     transform: translateX(var(--dsh-sidebar-width));
   }
 }
@@ -127,12 +116,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .panel :global([data-dockkit-host='dock']),
-  .panel :global([data-dockkit-empty]),
-  .panel :global([data-dockkit-divider]),
-  .panel[data-sidebar-right-open] :global([data-dockkit-host='dock']),
-  .panel[data-sidebar-right-open] :global([data-dockkit-empty]),
-  .panel[data-sidebar-right-open] :global([data-dockkit-divider]) {
+  .panel :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])),
+  .panel[data-sidebar-right-panel='fullscreen'][data-sidebar-right-open] :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
+    transition: none;
+  }
+  .panel[data-sidebar-right-panel='fullscreen']:not([data-sidebar-right-open]) :is(:global([data-dockkit-host='dock']), :global([data-dockkit-empty]), :global([data-dockkit-divider])) {
     transition: none;
   }
 }
@@ -175,6 +163,10 @@
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
+}
+
+.panel[data-sidebar-right-panel='push'] .panelBody {
+  width: var(--dsh-sidebar-width);
 }
 
 @media (pointer: coarse) {

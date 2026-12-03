@@ -7,12 +7,9 @@
  * the Conversation or a global panel. Each column occupant owns its Session
  * binding and reports the geometry it needs.
  *
- * The right column is a track, not a box: its occupant draws its panel anchored
- * to the frame's right edge at the resolved normal width, and the
- * track only decides whether the centre makes room for it. The occupant reports
- * shown/track/fullscreen through `ctx.layout`; fullscreen keeps the reported
- * track but hides the outer resize handle. Everything arrives through the framework
- * shares — zero cordis or framework imports, zero self-made hooks.
+ * The right track sets the position of the docked panel's leading edge.
+ * The occupant reports shown/track/fullscreen through `ctx.layout`. Fullscreen
+ * keeps the reported track but hides the outer resize handle.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
@@ -53,9 +50,8 @@ function MainPanel({ usePanelInfo, renderSlot }: Pick<PropsRuntime<'root'>, 'use
 }
 
 /**
- * Right column grid item. Zero-width unless the occupant asked for a track; the
- * occupant's panel is positioned against the column's right edge, which never
- * moves, so it can hang over the centre when there is no track.
+ * Right column grid item. The left edge carries the dock and the right edge
+ * anchors fullscreen overlays.
  */
 function RightbarColumn(props: { children?: ReactNode; inert: boolean }) {
   return <div className={css.rightbarCol} data-rightbar-col {...{ inert: props.inert ? '' : undefined }}>{props.children}</div>
@@ -65,7 +61,7 @@ function RightbarColumn(props: { children?: ReactNode; inert: boolean }) {
  * One drag handle: pointer capture, rAF-throttled dx reports against the drag-start origin.
  * `side` keys the hover-reveal CSS to the owning column.
  */
-function DragHandle(props: { side: 'sidebar' | 'rightbar'; left: number; onStart: () => void; onDrag: (dx: number) => void; onEnd: () => void }) {
+function DragHandle(props: { side: 'sidebar' | 'rightbar'; left?: number; onStart: () => void; onDrag: (dx: number) => void; onEnd: () => void }) {
   const [dragging, setDragging] = useState(false)
   const origin = useRef(0)
   const latest = useRef(0)
@@ -261,14 +257,11 @@ export function AppFrame({
     actions.setRightbar(rightbarBase.current - dx)
   }, [actions])
   const productTitle = process.env.DSH_CLIENT_TITLE ?? t('brand.localBuild')
-  // The rendered template lets the grid solve the squeeze natively: the centre
-  // declares its protected minimum and the right column bids up to the clamped
-  // preference, so a window resize lands in the same layout pass as the frame
-  // edge. The JS solve lags the viewport by a ResizeObserver + rAF frame; when
-  // it priced the squeeze itself, the centre column absorbed each width change
-  // whole and was corrected two frames later — visible jitter. cols keeps only
-  // the discrete decisions (track present, collapse state) and the drag base.
+  // Limit the right track against the live frame width. Interpolating a
+  // growing centre minimum would let the right track overshoot its final width
+  // before the minimum catches up.
   const rightbarMax = cols.rightbar === 0 ? 0 : clampWidth(rightbarPreference, RIGHTBAR_MIN, viewport * RIGHTBAR_MAX_RATIO)
+  const rightbarFit = `clamp(0px, 100% - ${cols.sidebar + CENTER_MIN}px, ${rightbarMax}px)`
   const sidebarWidth = drawer
     ? Math.min(layoutInfo.sidebar || SIDEBAR_DEFAULT, Math.max(0, viewport - 48))
     : cols.sidebar
@@ -296,10 +289,10 @@ export function AppFrame({
       style={{
         '--dsh-sidebar-expanded-width': `${layoutInfo.sidebar || SIDEBAR_DEFAULT}px`,
         '--dsh-sidebar-rail-width': `${sidebarRail ? collapsedWidth : 0}px`,
+        '--dsh-frame-rightbar-fit': rightbarFit,
         ...(windowsTitlebar
           ? { '--dsh-windows-sidebar-width': `${cols.sidebar}px` } : {}),
-        gridTemplateColumns:
-          `${cols.sidebar}px minmax(${cols.rightbar === 0 ? 0 : CENTER_MIN}px, 1fr) minmax(0px, ${rightbarMax}px)`,
+        gridTemplateColumns: `${cols.sidebar}px minmax(0px, 1fr) minmax(0px, var(--dsh-frame-rightbar-fit))`,
       } as CSSProperties}
       data-sidebar-resident-controls={!windowsTitlebar || undefined}
       data-sidebar-collapsed={sidebarCollapsed || undefined}
@@ -346,7 +339,7 @@ export function AppFrame({
       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (
-        <DragHandle side="rightbar" left={viewport - normal.rightbar} onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
+        <DragHandle side="rightbar" onStart={onRightbarStart} onDrag={onRightbarDrag} onEnd={onDragEnd} />
       )}
     </div>
   )

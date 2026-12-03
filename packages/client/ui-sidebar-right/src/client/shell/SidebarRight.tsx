@@ -6,13 +6,10 @@
  * retains its track in fullscreen, preserving the conversation width. Below
  * 768px fullscreen is derived from viewport width, without changing manual mode.
  *
- * Docked content stays mounted while collapsed, translated off the frame's right
- * edge, so opening and closing are one gesture in both presentations: a slide
- * from and to that edge. An item mounted by the opening, such as the first tab
- * of an empty column, starts at that edge, so it joins the slide. Normal
- * presentation moves the frame's tracks with the panel. A fullscreen opening
- * reserves its underlying track only after the panel covers the frame, without
- * animating those hidden columns.
+ * Docked content stays mounted while collapsed. In normal presentation its
+ * leading edge follows the frame's right track, which also clips its contents.
+ * In fullscreen the content slides over the frame before the underlying
+ * track is reserved.
  *
  * The panel has no header of its own: its two controls — presentation switch
  * and collapse — ride the docking kit's chrome seat at the end of the top-right
@@ -324,15 +321,14 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
     played.current = flash.serial
     return panel.active ? flashPane(panelRef.current, flash) : undefined
   }, [flash, panel.active, panelRef])
-  // True from the render that opens the on-screen panel until a transition in
-  // it ends, the panel closes, or it leaves the screen, which cancels the
-  // slide; the stylesheet starts items mounted meanwhile at the closed position.
+  // A fullscreen slide starts new items at the closed position until the
+  // slide ends or the panel leaves fullscreen or the screen.
   const [opened, setOpened] = useState(expanded)
   const [opening, setOpening] = useState(false)
   if (opened !== expanded) {
     setOpened(expanded)
-    setOpening(expanded && panel.active)
-  } else if (opening && !panel.active) {
+    setOpening(expanded && fullscreen && panel.active)
+  } else if (opening && (!fullscreen || !panel.active)) {
     setOpening(false)
   }
   useEffect(() => {
@@ -347,7 +343,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
       // Fullscreen is 1px wider than the viewport: the first column's divider,
       // which separates the panel from the conversation, sits past the window's
       // left edge where the frame clips it, and slides into view with the panel.
-      style={{ width: fullscreen ? 'calc(100vw + 1px)' : width,
+      style={{ width: fullscreen ? 'calc(100vw + 1px)' : '100%',
         '--dsh-sidebar-width': fullscreen ? 'calc(100vw + 1px)' : `${width}px` } as CSSProperties}
       data-sidebar-right-session={sessionId}
       data-sidebar-right-panel={fullscreen ? 'fullscreen' : 'push'}
