@@ -42,6 +42,8 @@ root 作用域的单一 `shell.bottom` slot 横跨三列下方的整行。占用
 
 除原生 Windows 顶栏外，框架在侧栏展开与收起时始终挂载同一个 root 作用域的 `shell.leading` 座。macOS 桌面（preload 设置 `html[data-platform='darwin']`）将开关固定在 hiddenInset 红绿灯旁，Web 将其放在左侧起点。`--dsh-frame-leading-clearance` 随侧栏轨道同步过渡，开合全程让主面板控件避开常驻按钮。macOS 还为入口页面发布 `--dsh-frame-top-clearance`（46px）。各 chrome 行以 `data-window-drag` 标记拖拽区，由 ui-web base.css 提供 darwin 拖拽规则，控件自行排除拖拽。
 
+root 作用域的 `shell.trailing` 座始终挂载在工具栏末端，独立于内容列和右侧面板动画。占用方负责动作及注入状态，框架负责位置和原生拖拽排除。侧栏以模态抽屉打开时，该座与主内容一起进入 inert 状态。
+
 Windows Electron 的 `data-windows-titlebar` 标记在所有列上方预留顶栏高度，。下方侧栏按偏好保留图标栏或完全收起。内容区仅左上角保留 16px 圆角，其余角和内部交界处保持直角。框架发布 `--dsh-windows-content-radius` 和 `--dsh-windows-sidebar-width`，供 ui-sidebar-right 的全屏圆角及侧栏避让使用。普通 Web 文档不会获得该标记；macOS 保留其独立布局。
 
 根元素通过 `--dsh-frame-top-clearance` 发布顶栏占用量（macOS 为 46px，Windows 为标题栏高度），通过 `--dsh-frame-overlay-top` 为弹窗和菜单再留出 20px。原生全屏时浮层起点降为 20px；弹窗仍保留自身 24px 的最小边距。`--dsh-frame-chrome-top` 让模态遮罩不绘制 Windows 顶栏区域，全屏时归零。覆盖整个视口的模态层仍阻挡背景点击。普通浏览器文档不发布这些值。

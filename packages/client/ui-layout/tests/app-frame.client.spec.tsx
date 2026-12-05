@@ -426,6 +426,21 @@ describe('AppFrame normal width concessions', () => {
 })
 
 describe('AppFrame right panel presentation', () => {
+  it('retains the trailing control seat across right-panel transitions and keeps left-only motion separate', () => {
+    const { instance, frame, getByTestId } = mountFrame()
+    const resident = getByTestId('shell.trailing-content')
+    expect(frame.querySelector('[data-shell-trailing]')).not.toBeNull()
+    act(() => { instance.actions.openRightbar(true, false) })
+    expect(getByTestId('shell.trailing-content')).toBe(resident)
+    expect(frame.hasAttribute('data-rightbar-animating')).toBe(true)
+    act(() => { instance.actions.closeRightbar() })
+    expect(getByTestId('shell.trailing-content')).toBe(resident)
+    fireEvent.transitionEnd(frame, { propertyName: 'grid-template-columns' })
+    act(() => { instance.actions.toggleSidebar() })
+    expect(frame.hasAttribute('data-rightbar-animating')).toBe(false)
+    expect(getByTestId('shell.trailing-content')).toBe(resident)
+  })
+
   it('releases the fullscreen track with the instant marker while clearing fullscreen', () => {
     const { frame, instance } = mountFrame()
     act(() => { instance.actions.openRightbar(true, true) })

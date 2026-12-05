@@ -217,20 +217,28 @@ export function AppFrame({
   const trackToggle = `${sidebarCollapsed}:${sidebarRail}:${layoutInfo.rightbarTrack}:${centeredSidebar}`
   const previousToggle = useRef(trackToggle)
   const previousViewport = useRef(viewport)
+  const previousRightbarTrack = useRef(layoutInfo.rightbarTrack)
+  const rightbarMotion = useRef(false)
   // Arm the transition before child layout effects measure the new column widths.
   const animateTracks = previousViewport.current === viewport && (animating > 0 || previousToggle.current !== trackToggle)
+  const animateRightbar = animateTracks
+    && (previousRightbarTrack.current !== layoutInfo.rightbarTrack || (animating > 0 && rightbarMotion.current))
   useLayoutEffect(() => {
     const viewportChanged = previousViewport.current !== viewport
+    const rightbarChanged = previousRightbarTrack.current !== layoutInfo.rightbarTrack
+    previousRightbarTrack.current = layoutInfo.rightbarTrack
     previousViewport.current = viewport
     if (viewportChanged) {
+      rightbarMotion.current = false
       previousToggle.current = trackToggle
       setAnimating(0)
       return
     }
     if (previousToggle.current === trackToggle) return
+    rightbarMotion.current = rightbarChanged || (animating > 0 && rightbarMotion.current)
     previousToggle.current = trackToggle
     setAnimating(token => token + 1)
-  }, [trackToggle, viewport])
+  }, [trackToggle, viewport, animating, layoutInfo.rightbarTrack])
   useEffect(() => {
     if (animating === 0) return
     const frame = frameRef.current
@@ -281,6 +289,7 @@ export function AppFrame({
     collapsed: sidebarCollapsed, railVisible: sidebarRail,
   }), [renderSlot, sidebarCollapsed, sidebarRail])
   const leadingMounted = !windowsTitlebar
+  const trailing = useMemo(() => renderSlot('shell.trailing', { viewportWidth: viewport }), [renderSlot, viewport])
 
   return (
     <div
@@ -304,6 +313,7 @@ export function AppFrame({
       data-rightbar-instant={layoutInfo.rightbarInstant || undefined}
       data-dragging={dragging || undefined}
       data-animating={animateTracks || undefined}
+      data-rightbar-animating={animateRightbar || undefined}
     >
       <DocumentTitle
         productTitle={productTitle}
@@ -336,6 +346,9 @@ export function AppFrame({
           {leading}
         </div>
       )}
+      <div className={css.trailingSeat} data-shell-trailing {...{ inert: drawerOpen ? '' : undefined }}>
+        {trailing}
+      </div>
       {/* The collapsed rail is fixed-width: no resize handle while closed. */}
       {!drawer && !centeredSidebar && !sidebarCollapsed && <DragHandle side="sidebar" left={cols.sidebar} onStart={onSidebarStart} onDrag={onSidebarDrag} onEnd={onDragEnd} />}
       {layoutInfo.rightbarShown && !layoutInfo.rightbarFullscreen && normal.rightbar > 0 && (

@@ -11,12 +11,10 @@
  * In fullscreen the content slides over the frame before the underlying
  * track is reserved.
  *
- * The panel has no header of its own: its two controls — presentation switch
- * and collapse — ride the docking kit's chrome seat at the end of the top-right
- * pane's tab strip, so the strip is the panel's whole top edge. The way back in
- * while collapsed is not here either: it is one button in the conversation
- * header (`ExpandButton.tsx`), because it exists only while this panel is
- * hidden. Floating panels remain in the same content tree; untransformed
+ * The panel has no header of its own: its presentation switch rides the docking
+ * kit's chrome seat. A constant reservation leaves room for the frame's
+ * resident collapse/expand toggle (`ExpandButton.tsx`). Floating panels remain
+ * in the same content tree; untransformed
  * ancestors let their fixed-position frames cross the column and conversation.
  *
  * Tab bodies do not live here. Each one is a registration under its type's kind,
@@ -30,7 +28,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { CSSProperties, ReactNode, RefObject } from 'react'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ShortcutCatalogEntry } from '@deepseek-ai/dsh-client-shortcuts/client'
-import { IconPanelLeftOutlineRegular, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
 import type {
   HostObservable, InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@deepseek-ai/dsh-client-ui-slots'
@@ -50,6 +48,7 @@ import type { SidebarRightTabNavigation } from '../contract/slots.ts'
 import type { TabHookContext } from '../tab-info.ts'
 import { flashPane } from './flash.ts'
 import css from './SidebarRight.module.css'
+import { RightbarControlSpace } from './ExpandButton.tsx'
 
 /** The store share the seat receives. */
 type Store = PropsStore<ReturnType<typeof createSidebarRightStore>>
@@ -266,12 +265,11 @@ function ExitFullscreenGlyph(): ReactNode {
   )
 }
 
-/** The panel's two controls, placed by the kit at the top-right pane's strip end. */
-function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFullscreen }: Pick<PanelProps, 'sessionId' | 'actions' | 't' | 'fullscreen' | 'shortcuts' | 'toggleFullscreen'>): ReactNode {
+/** Presentation switch and the resident toggle's reservation at the strip end. */
+function PanelChrome({ fullscreen, t, shortcuts, toggleFullscreen }: Pick<PanelProps, 't' | 'fullscreen' | 'shortcuts' | 'toggleFullscreen'>): ReactNode {
   const next: DockMode = fullscreen ? 'push' : 'fullscreen'
   const modeLabel = fullscreen ? t('chrome.exitFullscreen') : t('chrome.toFullscreen')
   const mode = shortcuts.find(entry => entry.id === 'pane.fullscreen.toggle')
-  const toggle = shortcuts.find(entry => entry.id === 'sidebar.right.toggle')
   return (
     <>
       <Tooltip label={modeLabel} shortcutKeys={mode?.keys} side="bottom" delayMs={500}>
@@ -286,18 +284,7 @@ function PanelChrome({ sessionId, fullscreen, actions, t, shortcuts, toggleFulls
           {fullscreen ? <ExitFullscreenGlyph /> : <FullscreenGlyph />}
         </button>
       </Tooltip>
-      <Tooltip label={t('chrome.collapse')} shortcutKeys={toggle?.keys} side="bottom" delayMs={500}>
-        <button
-          type="button"
-          className={css.iconButton}
-          aria-label={t('chrome.collapseAria')}
-          aria-keyshortcuts={toggle?.aria}
-          data-sidebar-right-toggle
-          onClick={() => { actions.toggleExpanded(sessionId) }}
-        >
-          <IconPanelLeftOutlineRegular className={css.collapseGlyph} />
-        </button>
-      </Tooltip>
+      <RightbarControlSpace />
     </>
   )
 }
@@ -376,7 +363,7 @@ function SidebarPanel(panel: PanelProps & { width: number; panelRef: RefObject<H
           keepMounted={tab => types.find(type => type.kind === tab.kind)?.keepMounted === true}
           getTabTriggerProps={panel.getTabTriggerProps} tabMenuOpen={panel.tabMenuOpen}
           chrome={<PanelChrome
-            sessionId={sessionId} fullscreen={fullscreen} actions={actions} t={t}
+            fullscreen={fullscreen} t={t}
             shortcuts={panel.shortcuts} toggleFullscreen={panel.toggleFullscreen}
           />}
           onRoom={reportRoom}

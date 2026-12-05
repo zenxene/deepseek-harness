@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { contextMenuHook } from '@deepseek-ai/dsh-client-test-runtime'
 /**
- * The header control keeps its identity and footprint while hidden.
+ * The frame control stays available and keeps its identity through panel changes.
  */
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render } from '@testing-library/react'
@@ -13,6 +13,7 @@ import { allowAllAccess } from '@deepseek-ai/dsh-client-test-runtime'
 import { ExpandButton } from '../src/client/shell/ExpandButton.tsx'
 import type { ExpandButtonProps } from '../src/client/shell/ExpandButton.tsx'
 import { createSidebarRightStore } from '../src/client/stores.ts'
+import { createSnapshotStore } from '@deepseek-ai/dsh-client-store'
 
 const SESSION = 's-test' as SessionId
 afterEach(() => {
@@ -41,18 +42,23 @@ function hookOf<T>(inst: { subscribe: (fn: () => void) => () => void; getSnapsho
 /** Mount the button over its real store and an empty shortcut catalog. */
 function mountButton(shortcuts: readonly ShortcutCatalogEntry[] = []) {
   const instance = createSidebarRightStore(() => ({ kind: 'guide', title: 'Start' })).create()
+  const mounted = createSnapshotStore<SessionId | undefined>(SESSION)
   const props: ExpandButtonProps = {
     ...standard,
+    viewportWidth: 1280,
     useShortcuts: <T,>(selector: (entries: readonly ShortcutCatalogEntry[]) => T): T => selector(shortcuts),
-    sessionId: SESSION,
-    useStore: hookOf(instance),
-    actions: instance.actions,
+    useMounted: hookOf(mounted),
+    useExpanded: hookOf({
+      subscribe: listener => instance.subscribe(listener),
+      getSnapshot: () => instance.getSnapshot().bySession[SESSION]?.layout.expanded ?? false,
+    }),
+    toggleExpanded: () => { instance.actions.toggleExpanded(SESSION) },
     // Copy is the dictionary's contract; the key stands in for the translation.
     t: (key: string) => key,
   }
   const view = render(<ExpandButton {...props} />)
-  const control = (): HTMLButtonElement | null => view.container.querySelector('[data-sidebar-right-expand]')
-  return { instance, view, control }
+  const control = (): HTMLButtonElement | null => view.container.querySelector('[data-sidebar-right-control]')
+  return { instance, view, control, mounted }
 }
 
 describe('ExpandButton', () => {
@@ -67,7 +73,7 @@ describe('ExpandButton', () => {
     expect(tooltip.textContent).toContain('chrome.expand')
     expect(Array.from(tooltip.querySelectorAll('kbd'), key => key.textContent)).toEqual(['Ctrl', 'B'])
     act(() => { instance.actions.setExpanded(SESSION, true) })
-    expect(view.queryByRole('tooltip')).toBeNull()
+    expect(view.getByRole('tooltip').textContent).toContain('chrome.collapse')
   })
   it('offers the way in while the session has no surface yet, and asks the panel to expand', () => {
     const { instance, control } = mountButton()
@@ -77,15 +83,20 @@ describe('ExpandButton', () => {
     fireEvent.click(button)
     expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(true)
     expect(control()).toBe(button)
-    expect(button.disabled).toBe(true)
-    expect(button.getAttribute('aria-hidden')).toBe('true')
+    expect(button.disabled).toBe(false)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
+    expect(button.hasAttribute('aria-hidden')).toBe(false)
+    fireEvent.click(button)
+    expect(instance.getSnapshot().bySession[SESSION]?.layout.expanded).toBe(false)
+    expect(control()).toBe(button)
+    expect(button.getAttribute('aria-expanded')).toBe('false')
     act(() => { instance.actions.setExpanded(SESSION, false) })
     expect(control()).toBe(button)
     expect(button.disabled).toBe(false)
     expect(button.hasAttribute('aria-hidden')).toBe(false)
   })
 
-  it.each(['push', 'fullscreen'] as const)('retains the disabled control through %s panel opening and closing', (mode) => {
+  it.each(['push', 'fullscreen'] as const)('retains the available control through %s panel opening and closing', (mode) => {
     const { instance, control } = mountButton()
     const button = control()
     if (button === null) throw new Error('expected the expand control')
@@ -94,9 +105,23 @@ describe('ExpandButton', () => {
       instance.actions.setExpanded(SESSION, true)
     })
     expect(control()).toBe(button)
-    expect(button.disabled).toBe(true)
+    expect(button.disabled).toBe(false)
+    expect(button.hidden).toBe(false)
+    expect(button.getAttribute('aria-label')).toBe('chrome.collapseAria')
     act(() => { instance.actions.setExpanded(SESSION, false) })
     expect(control()).toBe(button)
     expect(button.disabled).toBe(false)
+  })
+
+  it('retains its node when no Conversation is on screen and restores it for the selected Session', () => {
+    const { control, mounted } = mountButton()
+    const button = control()
+    if (button === null) throw new Error('expected the resident control')
+    act(() => { mounted.set(undefined) })
+    expect(control()).toBe(button)
+    expect(button.hidden).toBe(true)
+    act(() => { mounted.set(SESSION) })
+    expect(control()).toBe(button)
+    expect(button.hidden).toBe(false)
   })
 })

@@ -128,6 +128,56 @@ async function expectDockToFollowTrack(page: Page) {
   await page.setViewportSize({ width: 1280, height: 850 })
 }
 
+async function expectResidentToggleToStayFixed(page: Page) {
+  const control = page.locator('[data-sidebar-right-control]')
+  const identity = await control.elementHandle()
+  expect(identity).not.toBeNull()
+  for (const expanded of [true, false]) {
+    const trajectory = await control.evaluateHandle((button) => {
+      const frame = button.closest('[data-sidebar-resident-controls]')!
+      const read = () => {
+        const rect = button.getBoundingClientRect()
+        const icon = button.querySelector('svg')!.getBoundingClientRect()
+        return { box: [rect.x, rect.y, rect.width, rect.height], icon: [icon.x, icon.y, icon.width, icon.height],
+          same: button === frame.querySelector('[data-sidebar-right-control]'),
+          count: frame.querySelectorAll('[data-sidebar-right-control]').length,
+          visible: getComputedStyle(button).visibility === 'visible' && rect.width > 0 && rect.x >= 0 && rect.right <= innerWidth,
+          hit: button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2)) }
+      }
+      const before = read()
+      const motion = new Promise<{ before: typeof before; samples: typeof before[] }>((resolve) => {
+        button.addEventListener('click', () => {
+          const samples = [read()]
+          const start = performance.now()
+          const collect = () => {
+            samples.push(read())
+            if (performance.now() - start < 400 || (frame.hasAttribute('data-animating') && performance.now() - start < 1500)) requestAnimationFrame(collect)
+            else resolve({ before, samples })
+          }
+          requestAnimationFrame(collect)
+        }, { capture: true, once: true })
+      })
+      return { motion }
+    })
+    try {
+      await control.click()
+      const { before, samples } = await trajectory.evaluate(value => value.motion)
+      expect(samples.length).toBeGreaterThan(3)
+      for (const sample of samples) {
+        expect(sample.box).toEqual(before.box)
+        expect(sample.icon).toEqual(before.icon)
+        expect(sample.same && sample.visible && sample.hit).toBe(true)
+        expect(sample.count).toBe(1)
+      }
+      expect(await control.getAttribute('aria-expanded')).toBe(String(expanded))
+      expect(await identity!.evaluate(button => button === document.querySelector('[data-sidebar-right-control]'))).toBe(true)
+    } finally {
+      await trajectory.dispose()
+    }
+  }
+  await identity?.dispose()
+}
+
 it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each workspace navigation mode (%s)', async (colorScheme) => {
   const scaffold = await launchWebScaffold({
     extraOverlayPath: fileURLToPath(new URL('./pin-browse-picker.overlay.yml', import.meta.url)),
@@ -152,6 +202,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
       const opener = page.locator('[data-sidebar-opener]')
       await opener.waitFor()
       await expectDockToFollowTrack(page)
+      await expectResidentToggleToStayFixed(page)
       const sidebar = page.locator('[data-slot="sidebar"]').locator('..')
       const original = await opener.elementHandle()
       const before = await opener.boundingBox()

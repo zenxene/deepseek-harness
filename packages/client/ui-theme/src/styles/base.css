@@ -9,6 +9,9 @@
   --dsh-shell-toolbar-control-size: 28px;
   --dsh-shell-toolbar-gap: 8px;
   --dsh-shell-toolbar-edge: 12px;
+  --dsh-shell-toolbar-layer: 50;
+  --dsh-panel-transition-duration: 250ms;
+  --dsh-panel-transition-easing: cubic-bezier(0.22, 1, 0.36, 1);
   --dsh-font-family-text-default: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC',
     'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif;
   --dsw-font-family: var(--dsh-font-family-text-default);

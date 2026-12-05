@@ -9,7 +9,7 @@ English | [中文](README.zh.md)
 
 ## Summary
 
-The right Sidebar: where the docking kit meets this product. It holds one docking surface per session, draws it as one edge-anchored panel in the frame's right column in either of two presentations, puts the expand button in the conversation header, and owns the navigation controller (`ctx.sidebarRight`), the tab-type registry (`ctx.sidebarRightTabs`), and the Tab domain that tells each open tab how it was navigated to and how long it lives.
+The right Sidebar: where the docking kit meets this product. It holds one docking surface per session, draws it as one edge-anchored panel in the frame's right column in either of two presentations, keeps one panel toggle in the frame toolbar, and owns the navigation controller (`ctx.sidebarRight`), the tab-type registry (`ctx.sidebarRightTabs`), and the Tab domain that tells each open tab how it was navigated to and how long it lives.
 
 ## Table of Contents
 
@@ -38,7 +38,7 @@ The layout itself — the split tree, its operations, the drag gestures, the flo
 
 Normal and fullscreen presentations share the same content tree, so switching does not remount tabs. The normal panel anchors to the right column; fullscreen covers the viewport while retaining the wide-screen columns underneath. Opening below 768px uses fullscreen automatically; leaving fullscreen on a narrow viewport closes the panel, and widening does not reopen a closed panel. A fullscreen opening keeps the underlying columns unchanged until its slide finishes, then prepares the normal track without a column transition. Before a fullscreen panel retreats, closing prepares a full-width conversation and restoring prepares the normal right track; the background does not animate during the retreat.
 
-Only transform completion from the panel's dock hosts, empty surface, or dividers settles a fullscreen opening. Reduced motion and interruptions also settle it. The conversation header's opener keeps its footprint while hidden and disabled.
+Only transform completion from the panel's dock hosts, empty surface, or dividers settles a fullscreen opening. Reduced motion and interruptions also settle it. The frame toggle stays mounted and operable throughout opening and closing. Normal and fullscreen panel slides share the theme’s 250ms Strong Out transition; reduced motion disables the slide.
 
 With a coarse pointer, a disabled split button is hidden, whether blocked by insufficient pane width or the two-pane limit, while retaining its space for stable width measurements. Fine-pointer layouts keep the disabled button visible.
 
@@ -51,14 +51,14 @@ In Windows Electron, `html[data-windows-titlebar]` keeps fullscreen panels below
 
 The seat reports presentation through `ctx.layout.openRightbar(track, fullscreen)` / `closeRightbar()`; the frame does not inject this package. Switching fullscreen on a wide viewport leaves the center width unchanged, and the width handle appears only in expanded normal mode. Independent floating panels and `float`/`dock` operations remain available.
 
-The panel has no header row. Its two controls — the presentation switch and the collapse button — ride the kit's chrome seat at the far end of the top-right pane's tab strip, so the strip is the panel's whole top edge. Each strip reads, left to right: the tab capsules with close controls where allowed, the add control (drawn only while that pane holds no guide tab; it opens the guide there through `ctx.sidebarRight.openTab`), the pane's split control, and in the top-right pane the two panel controls. Only the chips give way in a narrow pane; the controls after them never shrink or clip.
+The panel has no header row. Its presentation switch rides the kit's chrome seat at the far end of the top-right pane's tab strip, followed by a constant reservation for the frame toggle. Each strip contains the tab capsules with close controls where allowed, the add control (only while that pane holds no guide tab), the pane's split control, and the top-right pane's presentation switch. Only the chips give way in a narrow pane; the controls after them never shrink or clip.
 
 <a id="the-expand-button"></a>
 ## The expand button
 
 The shortcut reference includes right-sidebar toggle, split and panel fullscreen commands. The same effective binding appears on the corresponding controls. Split and fullscreen require focus within a visible dock pane; conversation focus leaves them unavailable. Split remains visible when unavailable; its focusable tooltip shows the current binding and explains the pane limit or width requirement. Files, browser, and terminal providers contribute their own commands. Guide buttons display effective shortcuts as unboxed text inline without duplicate tooltips.
 
-While the panel is hidden, one button in the conversation header's corner seat (`conversation.session.header.corner`, past the utilities' right edge and level with the Session log control) is the way back in. Its glyph is the left sidebar's collapse icon mirrored. It uses the shared compact Button, matching the adjacent More action’s radius and hover fill. It shares the panel's store (the slot runtime allows one handle across two same-scope seats). On mobile devices recognized by the shared `isMobileDevice()` helper, the expanded panel leaves this button mounted, hidden, and disabled, retaining its header space so the title and utilities do not shift during the overlay slide. On desktop devices, the button renders nothing while the panel is shown and the corner seat collapses, regardless of window width or manual fullscreen mode. A collapsed Sidebar therefore costs the conversation nothing: no rail, no width, and the transcript's scrollbar stays at the column's edge. Without a session there is no button and no panel.
+One root-scoped `shell.trailing` button opens and closes the on-screen Session’s panel. The frame keeps its node and position independent of the sliding content, including fullscreen. It uses the shared compact Button and the mirrored left-sidebar glyph. Its injected expansion observable follows the adopted Session store; the control does not mint a second store. Its accessible label and `aria-expanded` follow the same state. Noninteractive reservations preserve the conversation header and pane strip geometry. Without a Conversation on screen, the control stays mounted but hidden. A collapsed panel reserves no column width, and the transcript scrollbar stays at the column edge.
 
 The panel takes the conversation's ground colour and content font sizes rather than a raised layer of its own: it is a column of the page, not a card over it.
 

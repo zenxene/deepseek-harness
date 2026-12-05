@@ -83,7 +83,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   const { page, input, errors } = await openWorkspace('web-e2e-file-browser')
   await page.locator('[data-sidebar-right-expand]').click()
   const column = page.locator('[data-rightbar-col]')
-  const layout = await page.addStyleTag({ content: '[data-sidebar-right-panel] { width: 960px !important; }' })
+  const layout = await page.addStyleTag({ content: '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
   await column.locator('[data-sidebar-right-guide-entry="files"]').click()
   const tabs = column.locator('[data-dockkit-tab]')
   const navigator = column.locator('[data-files-navigator]:visible')
@@ -176,10 +176,10 @@ it('browses workspace files in tabs that share one pane tree', async () => {
       shadow: getComputedStyle(node).boxShadow,
     }))
     expect(cardPaint.shadow).toContain('rgba(0, 0, 0, 0.04) 0px 3px 8px 0px')
-    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
+    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; --dsh-sidebar-width: 360px !important; --dsh-sidebar-width: 360px !important; }' })
     await column.locator('[data-files-navigator-mode="fill"]:visible').waitFor()
     expect(await navigator.evaluate(node => getComputedStyle(node).backgroundColor)).not.toBe(cardPaint.background)
-    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
+    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
     await navigator.getByRole('separator').waitFor()
   } finally {
     await page.evaluate((value) => {
@@ -226,7 +226,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   await rowMenu.waitFor({ state: 'detached' })
 
   // A narrower pane floats the tree over the preview below its header; the body keeps the row's width and still scrolls.
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 460px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 460px !important; --dsh-sidebar-width: 460px !important; }' })
   await column.locator('[data-files-navigator-mode="overlay"]:visible').waitFor()
   const header = await path.locator('..').boundingBox()
   const tree = await navigator.boundingBox()
@@ -250,7 +250,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   expect(await toggle.evaluate(node => node === document.activeElement)).toBe(true)
 
   // A row narrower than 400px is filled by the tree, without the resize edge; Escape still closes it.
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; --dsh-sidebar-width: 360px !important; }' })
   await toggle.click()
   await column.locator('[data-files-navigator-mode="fill"]:visible').waitFor()
   const narrowRow = await body.locator('..').boundingBox()
@@ -289,7 +289,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   await expect.poll(() => toggle.getAttribute('aria-expanded')).toBe('false')
   expect(await navigator.count()).toBe(0)
   await page.setViewportSize({ width: 1680, height: 1000 })
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 460px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 460px !important; --dsh-sidebar-width: 460px !important; }' })
 
   // The workspace command shows the pane's tree, moves the keyboard to its search field, and keeps the file.
   await input.focus()
@@ -299,7 +299,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   await expect.poll(() => current.textContent()).toBe('a.txt')
   await expect.poll(() => path.textContent()).toContain('a.txt')
   expect(await tabs.count()).toBe(tabCount + 1)
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
 
   await column.locator('[data-dockkit-add-tab]').click()
   await column.locator('[data-sidebar-right-guide-entry="files"]').click()
@@ -312,23 +312,23 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   await frame.waitFor()
   for (const narrow of ['row', 'viewport'] as const) {
     await toggle.focus()
-    if (narrow === 'row') await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
+    if (narrow === 'row') await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; --dsh-sidebar-width: 360px !important; }' })
     else await page.setViewportSize({ width: 390, height: 844 })
     await expect.poll(() => body.evaluate(node => getComputedStyle(node).visibility)).toBe('hidden')
     await page.keyboard.press('Tab')
     expect(await navigator.evaluate(node => node.contains(document.activeElement))).toBe(true)
     expect(await body.evaluate(node => node.contains(document.activeElement))).toBe(false)
-    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
+    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
     await page.setViewportSize({ width: 1680, height: 1000 })
     await expect.poll(() => body.evaluate(node => getComputedStyle(node).visibility)).toBe('visible')
     await frame.focus()
-    if (narrow === 'row') await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
+    if (narrow === 'row') await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; --dsh-sidebar-width: 360px !important; }' })
     else await page.setViewportSize({ width: 390, height: 844 })
     await expect.poll(() => body.evaluate(node => getComputedStyle(node).visibility)).toBe('hidden')
     expect(await toggle.getAttribute('aria-expanded')).toBe('true')
     await expect.poll(() => navigator.evaluate(node => node.contains(document.activeElement))).toBe(true)
     expect(await frame.evaluate(node => document.activeElement === node)).toBe(false)
-    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
+    await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
     await page.setViewportSize({ width: 1680, height: 1000 })
     await expect.poll(() => body.evaluate(node => getComputedStyle(node).visibility)).toBe('visible')
   }
@@ -393,7 +393,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   await expect.poll(() => shown.textContent()).not.toContain('a.txt')
   const guide = await shown.getAttribute('data-dockkit-tab')
   const dockedTabs = await tabs.count()
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 360px !important; --dsh-sidebar-width: 360px !important; }' })
   const sourceFile = floatTree.getByRole('button', { name: 'a.txt', exact: true })
   await sourceFile.click()
   await expect.poll(() => shown.textContent()).toContain('a.txt')
@@ -402,7 +402,7 @@ it('browses workspace files in tabs that share one pane tree', async () => {
   expect(await dockPreview.locator('[data-textpreview-body]').evaluate(node => getComputedStyle(node).visibility)).toBe('visible')
   expect(await floatToggle.getAttribute('aria-expanded')).toBe('true')
   expect(await sourceFile.evaluate(node => node === document.activeElement)).toBe(true)
-  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; }' })
+  await layout.evaluate((node) => { node.textContent = '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
   await resizeFloat(page, float, 560, previewHeight)
   expect(await tabs.count()).toBe(dockedTabs)
   expect(await floatPath.textContent()).toContain('README.md')
@@ -487,7 +487,7 @@ it('moves a file between the docked column and a floating panel from the file me
   if (surface === null) throw new Error('surface is not rendered')
   await drag(page, column.locator('[data-dockkit-tab]', { hasText: 'Files' }), { x: surface.x - 240, y: surface.y + 120 })
   await expect.poll(() => float.count()).toBe(1)
-  await column.locator('[data-sidebar-right-toggle]').click()
+  await page.locator('[data-sidebar-right-toggle]').click()
   await expand.waitFor()
   const pageFloat = float.filter({ has: page.locator('[data-files-page]') })
   await pageFloat.getByRole('button', { name: 'src', exact: true }).click()
@@ -567,7 +567,7 @@ it('searches the whole workspace, respects .gitignore on request, saves exclusio
 
   await page.locator('[data-sidebar-right-expand]').click()
   const column = page.locator('[data-rightbar-col]')
-  await page.addStyleTag({ content: '[data-sidebar-right-panel] { width: 960px !important; }' })
+  await page.addStyleTag({ content: '[data-sidebar-right-panel] { width: 960px !important; --dsh-sidebar-width: 960px !important; }' })
   await column.locator('[data-sidebar-right-guide-entry="files"]').click()
   const navigator = column.locator('[data-files-navigator]:visible')
   const field = navigator.locator('[data-files-search]')

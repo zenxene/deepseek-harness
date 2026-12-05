@@ -1,7 +1,8 @@
 /* Align with the shared compact Button used by the adjacent More action. */
 .button {
   flex: none;
-  width: 28px;
+  width: var(--dsh-shell-toolbar-control-size);
+  height: var(--dsh-shell-toolbar-control-size);
   padding: 0;
   color: var(--dsw-alias-label-secondary);
 }
@@ -11,8 +12,16 @@
   height: 15px;
 }
 
-.expanded {
-  visibility: hidden;
+.button[hidden] {
+  display: none;
+}
+
+.space {
+  display: block;
+  flex: none;
+  width: var(--dsh-shell-toolbar-control-size);
+  height: var(--dsh-shell-toolbar-control-size);
+  pointer-events: none;
 }
 
 /* The left sidebar's panel icon, mirrored: the divider moves to the right side. */

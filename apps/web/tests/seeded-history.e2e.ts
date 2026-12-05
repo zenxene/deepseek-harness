@@ -559,7 +559,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     } finally {
       // Later cases share this page and require the sidebar closed even after a failed assertion.
       if (await frame.getAttribute('data-rightbar-collapsed') !== 'true') {
-        await column.locator('[data-sidebar-right-toggle]').click()
+        await page.locator('[data-sidebar-right-toggle]').click()
         await expect.poll(() => frame.getAttribute('data-rightbar-collapsed'), { timeout: 5_000 }).toBe('true')
       }
       await page.getByRole('button', { name: 'Open right sidebar', exact: true }).waitFor({ state: 'visible' })

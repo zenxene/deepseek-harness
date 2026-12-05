@@ -88,10 +88,12 @@ interface SidebarRightSessions {
  * @param tabs - registered tab types.
  * @param pin - resource retention for an occurrence's lifetime.
  * @param host - the viewport rule and focus continuity the commands use.
- * @returns the controller; store adoption and scope removal; naming the on-screen Session; and recording a seat's room rule.
+ * @returns the controller, its selected expansion projection, and the plugin's Session lifecycle callbacks.
  */
 export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin: PinResource, host: SidebarRightHost): {
   controller: SidebarRightController
+  /** Selected store expansion for the resident root control. */
+  expanded: ObservableSnapshot<boolean>
   adopt: (sessionId: SessionId, store: SidebarRightSurfaceStore) => () => void
   forget: (sessionId: SessionId) => void
   show: (sessionId: SessionId | undefined) => void
@@ -103,14 +105,23 @@ export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin:
   const inventory = new SidebarTabInventory()
   const flashes = new Map<SessionId, SnapshotStore<SidebarRightFlash | undefined>>()
   const controller = new SidebarRightController(tabs, pin, host, { adopted, rooms, onScreen, openTabs: inventory.source, flashes })
+  const expanded = createSnapshotStore(false)
+  const syncExpanded = (): void => {
+    const next = controller.isExpanded()
+    if (expanded.getSnapshot() !== next) expanded.set(next)
+  }
   return {
     controller,
+    expanded,
     forget: (sessionId) => {
       inventory.remove(sessionId)
       rooms.delete(sessionId)
       flashes.delete(sessionId)
     },
-    show: (sessionId) => { if (onScreen.getSnapshot() !== sessionId) onScreen.set(sessionId) },
+    show: (sessionId) => {
+      if (onScreen.getSnapshot() !== sessionId) onScreen.set(sessionId)
+      syncExpanded()
+    },
     measure: (sessionId, canSplitPane) => { rooms.set(sessionId, canSplitPane) },
     adopt(sessionId, store) {
       adopted.get(sessionId)?.unsubscribe()
@@ -118,6 +129,7 @@ export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin:
         const surface = store.getSnapshot().bySession[sessionId]
         inventory.update(sessionId, Object.values(surface?.layout.tabs ?? {}))
         if (surface !== undefined) controller.tabDomain.sync(sessionId, surface.layout)
+        syncExpanded()
       }
       const adoption: Adoption = { store, unsubscribe: store.subscribe(sync) }
       adopted.set(sessionId, adoption)
@@ -125,6 +137,7 @@ export function createSidebarRightController(tabs: SidebarRightTabRegistry, pin:
       return () => {
         adoption.unsubscribe()
         if (adopted.get(sessionId) === adoption) adopted.delete(sessionId)
+        syncExpanded()
       }
     },
   }
