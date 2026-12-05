@@ -486,8 +486,12 @@ it('moves the turn directory into the icon rail and manages five Session tabs th
       await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'New Session', 'Delta'])
 
       const composer = page.locator('[data-composer-input][contenteditable="true"]')
-      await composer.fill('draft in a separate tab')
+      const conversation = page.locator('[data-conversation-content]')
       const blank = tabs.getByRole('tab', { name: 'New Session', exact: true })
+      await expect.poll(() => blank.getAttribute('aria-selected')).toBe('true')
+      await expect.poll(() => conversation.getAttribute('data-conversation-session')).toMatch(/^session-/)
+      const draftSession = await conversation.getAttribute('data-conversation-session')
+      await composer.fill('draft in a separate tab')
       await blank.dblclick({ position: { x: 8, y: 12 } })
       await page.getByRole('textbox', { name: 'Session name', exact: true }).fill('Local draft')
       await page.getByRole('textbox', { name: 'Session name', exact: true }).press('Enter')
@@ -503,9 +507,18 @@ it('moves the turn directory into the icon rail and manages five Session tabs th
       const renamed = toolbar.getByRole('button', { name: 'Renamed workspace', exact: true })
       await renamed.waitFor()
       expect(alpha.title).toBe('Renamed workspace')
+      await expect.poll(() => conversation.getAttribute('data-conversation-session')).toBe(draftSession)
+      const persisted = () => page.evaluate(id => ({
+        session: JSON.parse(localStorage.getItem('dsh.sessions.current') ?? '{}').sessionId,
+        draft: JSON.parse(localStorage.getItem(`dsh.conversation.${id}`) ?? '{}').draft?.text,
+      }), draftSession)
+      await expect.poll(persisted).toEqual({ session: draftSession, draft: 'draft in a separate tab' })
       await page.reload()
       await renamed.waitFor()
-      await expect.poll(() => composer.textContent()).toBe('draft in a separate tab')
+      await expect.poll(async () => ({
+        session: await conversation.getAttribute('data-conversation-session'),
+        draft: await composer.textContent(),
+      }), { timeout: 15_000 }).toEqual({ session: draftSession, draft: 'draft in a separate tab' })
       await tabs.getByRole('tab', { name: 'Local draft', exact: true }).hover({ position: { x: 8, y: 12 } })
       await tabs.getByRole('button', { name: 'Close session tab Local draft', exact: true }).click()
       await expect.poll(names).not.toContain('Local draft')

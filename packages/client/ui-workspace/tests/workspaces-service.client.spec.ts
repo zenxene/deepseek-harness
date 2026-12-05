@@ -1529,6 +1529,28 @@ describe('UiWorkspaceService', () => {
     expect(b.sessions.create).not.toHaveBeenCalled()
   })
 
+  it('changes to the neighboring tab once when archiving publishes during retention', async () => {
+    const first = sid('first')
+    const next = sid('next')
+    const account = workspace('a', [first, next])
+    const b = bench({ workspaceToolbar: true, workspaces: workspaceState([account]),
+      sessions: sessionState([summary('first'), summary('next')]) })
+    b.uiWorkspace.openSessionTab(account.workspaceId, first)
+    b.uiWorkspace.openSessionTab(account.workspaceId, next)
+    b.uiWorkspace.openSessionTab(account.workspaceId, first)
+    const retain = b.sessions.retain.getMockImplementation()!
+    b.sessions.retain.mockImplementationOnce((...args) => {
+      b.sessions.list.set(b.sessions.list.getSnapshot())
+      return retain(...args)
+    })
+    const retained = b.sessions.retained.length
+    await b.uiWorkspace.archiveSession(first)
+
+    expect(b.sessions.retained.slice(retained).map(item => item.reference.sessionId)).toEqual([next])
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.activeTab).toBe(next)
+    expect(b.view.getSnapshot().navigationByHost?.['test-host']?.sessionTabs?.[account.workspaceId]).toEqual([next])
+  })
+
   it('does not let a pending startup Workspace replace a manual Session selection', async () => {
     const created = Promise.withResolvers<SessionId>()
     const b = bench({

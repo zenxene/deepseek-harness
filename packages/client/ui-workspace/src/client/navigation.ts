@@ -91,7 +91,7 @@ export interface UiWorkspace {
    */
   startSession(workspaceId?: WorkspaceId, options?: StartSessionOptions): void
   /**
-   * Archive a Session and clear it when it is the current selection.
+   * Archive a Session and leave its view when it is the current selection.
    * @param sessionId - Session to archive.
    * @param options - `stopActivity` asks the Host to stop the Session's running work instead of refusing.
    */
@@ -182,6 +182,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     readonly attempt: Promise<SessionId>
   }>()
   private creatingTab = false
+  private leavingArchived = false
   private readonly lifetime = new AbortController()
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
@@ -313,7 +314,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   openSession(target: SessionTarget): void {
-    this.replaceMain(target, this.lifetime.signal, 'reveal')
+    this.replaceMain(target, this.ctx.layout.beginNavigation(), 'reveal')
   }
 
   /**
@@ -389,7 +390,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       }
       return
     }
-    this.replaceMain(selected, this.lifetime.signal, 'reveal', undefined, target)
+    this.openSessionTab(target, selected)
   }
 
   openWorkspace(
@@ -656,8 +657,9 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     }
   }
 
-  /** @returns true when an archived current selection was cleared. */
+  /** @returns true when the current archived view is being left. */
   private clearArchivedCurrent(): boolean {
+    if (this.leavingArchived) return true
     const selection = this.selection.getSnapshot()
     const tabs = this.browsing?.tabMode() === true
     const current = tabs ? selection.subagentAddress?.parentSessionId ?? this.mainReference?.sessionId
@@ -669,9 +671,15 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   private leaveArchivedSession(current: SessionId): void {
-    const active = this.browsing?.current()?.active
-    if (this.browsing?.tabMode() === true && active !== undefined) this.closeSessionTab(active, current)
-    else this.clearMain()
+    // Retaining the neighboring Session publishes the list before the previous main view is released.
+    this.leavingArchived = true
+    try {
+      const active = this.browsing?.current()?.active
+      if (this.browsing?.tabMode() === true && active !== undefined) this.closeSessionTab(active, current)
+      else this.clearMain()
+    } finally {
+      this.leavingArchived = false
+    }
   }
 
   private clearMain(reveal = true): void {
