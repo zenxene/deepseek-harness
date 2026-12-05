@@ -14,10 +14,11 @@ describe('conversation header geometry', () => {
   it('shares the platform toolbar height while retaining the separate view row', () => {
     expect(css.match(/\.header\s*\{([^}]*)\}/)?.[1]).toContain('min-height: var(--dsh-shell-toolbar-height)')
     expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 25px')
-    // The tab's 35px press target sits 10px above its 25px row through a negative top margin.
-    expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('min-height: 35px')
-    expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('margin: -10px calc(-1 * var(--dsh-tab-hit-inline)) 0')
-    expect(css.match(/\.tab\s*\{([^}]*)\}/)?.[1]).toContain('padding: 10px var(--dsh-tab-hit-inline) 9px')
+    const button = css.match(/\.tab\s*\{([^}]*)\}/)?.[1]
+    expect(button).toContain('min-height: 28px')
+    expect(button).toContain('text-decoration: none')
+    expect(css).not.toMatch(/\.tab(?:Active)?::after/)
+    expect(css.match(/\.tabActive,\s*\.tab:focus-visible\s*\{([^}]*)\}/)?.[1]).toContain('background: var(--dsw-alias-interactive-bg-hover)')
   })
 
   it('keeps workspace navigation and the title in one row with one native-control clearance', () => {
