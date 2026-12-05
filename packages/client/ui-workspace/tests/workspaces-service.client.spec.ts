@@ -309,8 +309,12 @@ function bench(options: BenchOptions = {}) {
   const browsing = options.workspaceToolbar ? {
     current: () => view.getSnapshot().navigationByHost?.[host],
     enabled: () => true,
-    record: (target: WorkspaceId | null, id?: SessionId) => { view.actions.recordVisit(host, target, id) },
-    prune: (ids: readonly WorkspaceId[]) => { view.actions.pruneNavigation(host, ids) },
+    tabMode: () => view.getSnapshot().navigationMode === 'tabs',
+    host: () => host,
+    record: (target: WorkspaceId | null, id?: SessionId, tabId?: SessionId) => { view.actions.recordVisit(host, target, id, tabId) },
+    insertTab: (target: WorkspaceId | null, id: SessionId, after?: SessionId) => { view.actions.insertSessionTab(host, target, id, after) },
+    removeTab: (target: WorkspaceId | null, id: SessionId) => { view.actions.closeSessionTab(host, target, id) },
+    prune: (ids: readonly WorkspaceId[], archived: readonly SessionId[]) => { view.actions.pruneNavigation(host, ids, archived) },
   } : undefined
   const notify = vi.fn<(toast: RowToast) => void>()
   const status = new MutableSource<SessionStatusSnapshot>(new Map())

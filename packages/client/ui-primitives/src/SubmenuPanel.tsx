@@ -17,13 +17,17 @@ function anchors(submenu: ReturnType<typeof useMenuSubmenu>, hidden: boolean): C
  * @param props - active entry, submenu operations, and shared row presentation options.
  * @returns a body portal that preserves child DOM identity across placement changes.
  */
-export function SubmenuPanel({ entry, submenu, compact, dense, contextual, backLabel, onSelect, onClose, afterSelection }: {
+export function SubmenuPanel({ entry, submenu, compact, dense, contextual, backLabel, selection, selectedId, selectedIds,
+  onSelect, onClose, afterSelection }: {
   entry: NonNullable<ReturnType<typeof useMenuSubmenu>['entry']>
   submenu: ReturnType<typeof useMenuSubmenu>
   compact: boolean
   dense: boolean
   contextual: boolean
   backLabel: ReactNode
+  selection: 'check' | 'fill'
+  selectedId: string | undefined
+  selectedIds: readonly string[] | undefined
   onSelect: ((id: string) => void) | undefined
   onClose: () => void
   afterSelection: () => void
@@ -45,7 +49,9 @@ export function SubmenuPanel({ entry, submenu, compact, dense, contextual, backL
     <div className={css.viewport} role="presentation">
       {entry.submenu.map(sub => 'type' in sub ? renderMenuDecoration(sub)
         : <MenuRow key={sub.id} icon={sub.icon} reserveIcon={columns.has(sub)} disabled={sub.disabled}
-          danger={sub.danger} shortcut={sub.shortcut} onClick={() => { onSelect?.(sub.id) }}>{sub.label}</MenuRow>)}
+          danger={sub.danger} shortcut={sub.shortcut} selection={selection}
+          selected={selectedId === sub.id || selectedIds?.includes(sub.id) === true}
+          onClick={() => { onSelect?.(sub.id) }}>{sub.label}</MenuRow>)}
     </div>
   </MenuSurface>, document.body)
 }

@@ -3,6 +3,7 @@ import {
   forwardRef, memo, useCallback, useEffect, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState,
   type CSSProperties, type ForwardedRef,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { defaultRangeExtractor, elementScroll, observeElementOffset, useVirtualizer, type Range } from '@tanstack/react-virtual'
 import type { ChatViewSlotProps } from '../contract/slots.ts'
 import type { TurnRailItem } from './turn-rail-items.ts'
@@ -14,7 +15,17 @@ interface TurnNavigatorProps {
   /** Turn whose jump is still paging history in; its mark pulses. */
   readonly busyTurn: number | null
   readonly onNavigate: (item: TurnRailItem) => void
+  readonly inSidebar?: boolean
   readonly t: ChatViewSlotProps['t']
+}
+
+/**
+ * Own the DOM location the collapsed sidebar reserves for the Chat turn marks.
+ * @param props - callback that publishes or clears this location.
+ * @returns the portal target.
+ */
+export function TurnRailTarget({ bind }: { bind: (element: HTMLDivElement | null) => void }) {
+  return <div ref={bind} className={css.railTarget} data-turn-rail-target="" />
 }
 
 /** Imperative controls for known turns; unknown turn numbers are ignored. */
@@ -79,7 +90,7 @@ const TurnMark = memo(function TurnMark({
 })
 
 function TurnNavigatorRail(
-  { items, activeTurn, busyTurn, onNavigate, t }: TurnNavigatorProps,
+  { items, activeTurn, busyTurn, onNavigate, inSidebar = false, t }: TurnNavigatorProps,
   ref: ForwardedRef<TurnNavigatorHandle>,
 ) {
   const [previewTurn, setPreviewTurn] = useState<number | null>(null)
@@ -94,6 +105,7 @@ function TurnNavigatorRail(
   /** While the pointer works the rail, follow must not move it under the hand. */
   const pointerInsideRef = useRef(false)
   const previewId = useId()
+  const anchorName = `--dsh-turn-rail-${previewId.replaceAll(':', '')}`
   const turnIndexes = useMemo(() => {
     const indexes = new Map<number, number>()
     items.forEach((item, index) => { indexes.set(item.turn, index) })
@@ -230,10 +242,27 @@ function TurnNavigatorRail(
   const fadeClasses = [css.scroller]
   if (scrollTop > 1) fadeClasses.push(css.fadeTop)
   if (scrollTop < virtualizer.getTotalSize() - viewHeight - 1) fadeClasses.push(css.fadeBottom)
+  const previewCard = preview !== undefined && previewPosition !== undefined && (
+    <div
+      id={previewId}
+      role="tooltip"
+      className={inSidebar ? `${css.preview} ${css.railPreview}` : css.preview}
+      style={{
+        positionAnchor: inSidebar ? anchorName : undefined,
+        '--turn-preview-center': `${previewPosition.start + previewPosition.size / 2 - scrollTop}px`,
+      } as CSSProperties}
+    >
+      <div className={css.previewPrompt}>
+        {preview.prompt || t('chat.turnNavigation.turn', { turn: preview.turn })}
+      </div>
+      {preview.response !== '' && <div className={css.previewResponse}>{preview.response}</div>}
+    </div>
+  )
   return (
-    <div className={css.slot}>
+    <div className={inSidebar ? css.railSlot : css.slot}>
       <nav
         className={css.frame}
+        style={inSidebar ? { anchorName } as CSSProperties : undefined}
         aria-label={t('chat.turnNavigation.label')}
         onPointerEnter={() => { pointerInsideRef.current = true }}
         onPointerLeave={() => {
@@ -264,21 +293,7 @@ function TurnNavigatorRail(
             })}
           </div>
         </div>
-        {preview !== undefined && previewPosition !== undefined && (
-          <div
-            id={previewId}
-            role="tooltip"
-            className={css.preview}
-            style={{
-              '--turn-preview-center': `${String(previewPosition.start + previewPosition.size / 2 - scrollTop)}px`,
-            } as CSSProperties}
-          >
-            <div className={css.previewPrompt}>
-              {preview.prompt || t('chat.turnNavigation.turn', { turn: preview.turn })}
-            </div>
-            {preview.response !== '' && <div className={css.previewResponse}>{preview.response}</div>}
-          </div>
-        )}
+        {inSidebar ? createPortal(previewCard, document.body) : previewCard}
       </nav>
     </div>
   )

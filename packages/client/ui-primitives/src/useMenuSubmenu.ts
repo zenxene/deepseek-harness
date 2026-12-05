@@ -159,7 +159,7 @@ export function useMenuSubmenu(options: {
   const collapseFrom = (event: SyntheticEvent<HTMLDivElement>): void => {
     // React DOM normalizes text-node event targets to their parent element.
     const row = (event.target as Element).closest('button[role="menuitem"]')
-    if (row === null || row.getAttribute('aria-haspopup') === 'menu') return
+    if (row === null || row.closest('[data-menu-split]') !== null || row.getAttribute('aria-haspopup') === 'menu') return
     if (row.closest('[role="menu"]') === event.currentTarget) collapse()
   }
   return {

@@ -119,6 +119,14 @@
   margin-right: 12px;
 }
 
+.header:has([data-workspace-navigation='tabs']) {
+  grid-template-columns: minmax(0, 1fr) minmax(72px, min(23%, 228px));
+}
+
+.header:has([data-workspace-navigation='tabs']) .crumbs:not([data-has-ancestors]) {
+  display: none;
+}
+
 .crumbs {
   display: flex;
   align-items: center;
@@ -223,7 +231,6 @@
   display: none;
 }
 
-/* The tab row sits above the header paint so the active bar covers its rule. */
 .tabs {
   grid-column: 1 / -1;
   position: relative;
@@ -253,49 +260,31 @@
   min-height: 25px;
 }
 
-/* The 16px text line retains 9px below it. The press target extends 10px
-   above the text into the strip's top margin and 10px to each side, matching
-   the inline padding of the Sidebar tab chips (ui-dockkit `.tab`); negative
-   margins keep the layout box at its 25px row and text width. The active bar
-   spans the text and reaches 1px past the tab box to sit over the header
-   rule. */
 .tab {
-  --dsh-tab-hit-inline: 10px;
-
-  position: relative;
   box-sizing: border-box;
-  min-height: 35px;
-  margin: -10px calc(-1 * var(--dsh-tab-hit-inline)) 0;
-  padding: 10px var(--dsh-tab-hit-inline) 9px;
+  min-height: 28px;
+  padding: 0 8px;
   border: none;
+  border-radius: var(--dsw-radius-sm);
   background: transparent;
   font-size: 13px;
   line-height: 16px;
   font-weight: 500;
-  color: var(--dsw-alias-label-tertiary);
+  color: var(--dsw-alias-label-secondary);
+  text-decoration: none;
   cursor: pointer;
 }
 
-.tab::after {
-  content: '';
-  position: absolute;
-  right: var(--dsh-tab-hit-inline);
-  bottom: -1px;
-  left: var(--dsh-tab-hit-inline);
-  height: 2px;
-  border-radius: 2px;
-  background: transparent;
+.tabActive,
+.tab:focus-visible {
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-interactive-bg-hover);
 }
 
-/* Selected tab is blue, not ink: brand-primary resolves to neutral black in
-   this token sheet, so the selected state rides the business blue — the
-   nearest semantic token that stays blue in both themes. */
-.tabActive {
-  color: var(--dsw-alias-state-business-primary);
-}
-
-.tabActive::after {
-  background: var(--dsw-alias-state-business-primary);
+@media (hover: hover) {
+  .tab:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
 }
 
 /* The More launcher centers its 22px box on the tab's 16px text line. */

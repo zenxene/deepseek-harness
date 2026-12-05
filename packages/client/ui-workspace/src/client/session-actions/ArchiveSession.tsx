@@ -23,8 +23,9 @@ import browserCss from '../rows/WorkspaceBrowser.module.css'
  * @returns the button, or nothing when the caller may not toggle this Session's archival.
  */
 export function ArchiveSessionRowButton({
-  sessionId, useArchived, useSessionAccess, archiveSession, unarchiveSession, t,
-}: SessionRowActionProps<ArchiveSessionInjected>) {
+  sessionId, useArchived, useSessionAccess, archiveSession, unarchiveSession, t, className = css.iconButton,
+}: Pick<SessionRowActionProps<ArchiveSessionInjected>,
+  'sessionId' | 'useArchived' | 'useSessionAccess' | 'archiveSession' | 'unarchiveSession' | 't'> & { className?: string | undefined }) {
   const archived = useArchived(set => set.has(sessionId))
   const allowed = useSessionAccess(sessionId, archived ? 'workspace/unarchiveSession' : 'workspace/archiveSession')
   if (!allowed) return null
@@ -32,7 +33,7 @@ export function ArchiveSessionRowButton({
     <Tooltip label={t(archived ? 'actions.unarchive' : 'actions.archive')} side="bottom" align="end" delayMs={500} portal>
       <button
         type="button"
-        className={css.iconButton}
+        className={className}
         aria-label={t(archived ? 'menu.unarchiveSession' : 'menu.archiveSession')}
         onClick={() => { (archived ? unarchiveSession : archiveSession)(sessionId) }}
       >

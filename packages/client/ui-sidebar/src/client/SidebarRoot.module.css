@@ -832,6 +832,19 @@
   flex: 1;
 }
 
+.scrollArea:has(> .railAccessory) > .regionArea {
+  flex: none;
+}
+
+.railAccessory {
+  flex: 1;
+  min-height: 0;
+}
+
+.railAccessory > * {
+  height: 100%;
+}
+
 /* Footer seats: additive actions stack above Settings. Each occupant owns its
    button geometry and hover chrome. */
 .footArea {

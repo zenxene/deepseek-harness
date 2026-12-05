@@ -18,9 +18,10 @@ import type { WorkspaceBrowserInjected, WorkspacePickerInjected } from '@deepsee
 import {
   type ArchiveSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type RowToastInjected, type SessionArchiveConfirmInjected, type SessionRenameDialogInjected,
-  type WorkspaceViewStoreHandle,
+  type WorkspaceDialogsInjected, type WorkspaceViewStoreHandle,
 } from '../src/client/contract/slots.ts'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { WorkspaceDialogsHost } from '../src/client/rows/WorkspaceDialogs.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from '../src/client/session-actions/ArchiveSession.tsx'
 import { PinSessionRowButton } from '../src/client/session-actions/PinSession.tsx'
 import { SessionRenameDialog } from '../src/client/session-actions/RenameSession.tsx'
@@ -308,7 +309,7 @@ describe('ui-workspace apply', () => {
     // The row actions follow the browser's own declaration, whenever it lands.
     expect(after.slots.entries(MENU_ITEM)).toHaveLength(0)
     expect(after.slots.entries(ROW_ACTION)).toHaveLength(2)
-    expect(after.slots.entries('shell.overlay')).toHaveLength(3)
+    expect(entry(after.slots, 'shell.overlay', 'workspace.dialogs').component).toBe(WorkspaceDialogsHost)
   })
 
   it('declares the two Session row lists and registers the shipped actions and overlay surfaces into them', async () => {
@@ -332,6 +333,7 @@ describe('ui-workspace apply', () => {
       ['pin', 200, PinSessionRowButton, 'workspace'],
     ])
     expect(rows('shell.overlay')).toEqual([
+      ['workspace.dialogs', undefined, WorkspaceDialogsHost, 'workspace'],
       ['workspace.session-rename', undefined, SessionRenameDialog, 'workspace'],
       ['workspace.session-archive', undefined, SessionArchiveConfirmDialog, 'workspace'],
       ['workspace.row-toast', undefined, RowActionToast, undefined],
@@ -870,7 +872,7 @@ describe('ui-workspace apply', () => {
 
   it('routes browser actions and picker creation to the services', async () => {
     const b = await bench()
-    declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace')
+    declare(b.slots, 'sidebar.workspaces', 'conversation.hero.workspace', 'shell.overlay')
     await b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 })).await()
     const startSession = vi.spyOn(b.ctx.uiWorkspace, 'startSession').mockImplementation(() => undefined)
 
@@ -891,7 +893,8 @@ describe('ui-workspace apply', () => {
     })
     expect(b.search).toHaveBeenCalledWith('match', signal)
     expect(browser.searchResultLimit).toBe(20)
-    await browser.renameWorkspace('ws' as never, 'renamed')
+    const dialogs = faceOf(entry(b.slots, 'shell.overlay', 'workspace.dialogs')) as WorkspaceDialogsInjected
+    await dialogs.renameWorkspace('ws' as never, 'renamed')
     expect(b.rename).toHaveBeenCalledWith('ws', 'renamed')
     await browser.createWorkspace({ path: '/tmp/browser-project' })
     expect(b.create).toHaveBeenCalledWith({ path: '/tmp/browser-project' })
@@ -967,7 +970,7 @@ describe('ui-workspace apply', () => {
     await fiber.await()
     expect(b.slots.entries(MENU_ITEM)).toHaveLength(0)
     expect(b.slots.entries(ROW_ACTION)).toHaveLength(2)
-    expect(b.slots.entries('shell.overlay')).toHaveLength(3)
+    expect(b.slots.entries('shell.overlay')).toHaveLength(4)
     await fiber.dispose()
     expect(b.slots.entries('sidebar.workspaces')).toHaveLength(0)
     expect(b.slots.entries('conversation.hero.workspace')).toHaveLength(0)
@@ -1046,32 +1049,32 @@ it('falls back to the ordinary notice when a follow-up notice provider fails', a
 it('captures Workspace menu requests, rechecks mutable access, and withdraws registrations on unload', async () => {
   const b = await bench()
   b.setWorkspaces(workspaceState([workspace('alpha', [])]))
-  declare(b.slots, 'sidebar.workspaces')
+  declare(b.slots, 'sidebar.workspaces', 'shell.overlay')
   const fiber = b.ctx.plugin({ inject: [...inject], apply }, syncedConfig({ recentViewLimit: 10 }))
   await fiber.await()
-  const browser = faceOf(b.slots.entries('sidebar.workspaces')[0]!) as WorkspaceBrowserInjected
+  const dialogs = faceOf(entry(b.slots, 'shell.overlay', 'workspace.dialogs')) as WorkspaceDialogsInjected
   const target = { kind: 'workspace' as const, value: { workspaceId: 'alpha' as WorkspaceId, path: '/projects/alpha', displayTitle: 'Alpha' } }
   const menu = b.ctx.contextMenus.resolve(target)
   await menu.ready
   expect(menu.source.getSnapshot().map(item => item.id)).toEqual(['workspace.rename/rename', 'workspace.delete/delete'])
   menu.select('workspace.rename/rename')
-  expect(browser.hooks.workspaceActionRequest.getSnapshot()).toEqual({ action: 'rename', workspaceId: 'alpha', displayTitle: 'Alpha', storedTitle: 'alpha' })
-  browser.settleWorkspaceAction()
+  expect(dialogs.hooks.workspaceActionRequest.getSnapshot()).toEqual({ action: 'rename', workspaceId: 'alpha', displayTitle: 'Alpha', storedTitle: 'alpha' })
+  dialogs.settleWorkspaceAction()
   const removed = b.ctx.contextMenus.resolve(target)
   await removed.ready
   b.setWorkspaces(workspaceState([]))
   removed.select('workspace.delete/delete')
-  expect(browser.hooks.workspaceActionRequest.getSnapshot()).toBeNull()
+  expect(dialogs.hooks.workspaceActionRequest.getSnapshot()).toBeNull()
   b.setWorkspaces(workspaceState([workspace('alpha', [])]))
   const denied = b.ctx.contextMenus.resolve(target)
   await denied.ready
   b.accessSource.mockReturnValueOnce(createSnapshotStore(false))
   denied.select('workspace.delete/delete')
-  expect(browser.hooks.workspaceActionRequest.getSnapshot()).toBeNull()
+  expect(dialogs.hooks.workspaceActionRequest.getSnapshot()).toBeNull()
   const deletion = b.ctx.contextMenus.resolve(target)
   await deletion.ready
   deletion.select('workspace.delete/delete')
-  expect(browser.hooks.workspaceActionRequest.getSnapshot()?.action).toBe('delete')
+  expect(dialogs.hooks.workspaceActionRequest.getSnapshot()?.action).toBe('delete')
   const pending = b.ctx.contextMenus.resolve(target)
   await pending.ready
   await fiber.dispose()

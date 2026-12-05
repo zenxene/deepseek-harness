@@ -22,89 +22,147 @@
 .switcher { min-width: 0; max-width: 55%; }
 
 .choice,
-.icon,
-.tab button {
+.action,
+.tabTitle {
   display: inline-flex;
   align-items: center;
   gap: 4px;
   min-width: 0;
   height: 28px;
-  padding: 0 8px;
   border: 0;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: inherit;
   font: inherit;
-  cursor: pointer;
   -webkit-app-region: no-drag;
 }
 
-.choice { max-width: 100%; }
+.choice,
+button.tabTitle,
+.action {
+  cursor: pointer;
+}
+
+.choice {
+  max-width: 100%;
+  padding-inline: 8px;
+}
+
 .choice > span,
-.tab button > span:last-child {
+.tabTitle > span,
+span.tabTitle {
+  display: block;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .choice svg,
-.icon svg,
-.tab svg { flex: none; }
-
-.icon { flex: none; justify-content: center; width: 28px; padding: 0; }
-
-@media (hover: hover) {
-  .choice:hover,
-  .icon:hover,
-  .tab button:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
+.action svg {
+  flex: none;
 }
 
-.tabs {
+.tabGroup {
   display: flex;
   align-items: center;
   gap: 4px;
+  width: 100%;
   min-width: 0;
-  overflow: auto hidden;
-  scrollbar-width: none;
-  padding-block: 3px;
+  font-size: var(--dsh-shell-type-caption);
+  color: var(--dsw-alias-label-primary);
 }
 
-.tab {
+.workspaceTab,
+.sessionTab {
+  position: relative;
   display: flex;
   align-items: center;
-  flex: 0 0 clamp(100px, 11vw, 156px);
   min-width: 0;
   border-radius: var(--dsw-radius-sm);
   background: var(--dsw-alias-bg-layer-1);
 }
 
-.tab[data-selected] {
-  background: var(--dsw-alias-bg-base);
-  color: var(--dsw-alias-label-primary);
+.workspaceTab {
+  flex: 0 1 148px;
 }
 
-.tab > [role='tab'] {
-  flex: 1;
-  padding-inline-end: 2px;
+.sessionTabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1 0 40%;
+  min-width: 0;
 }
 
-.tab > .close {
-  flex: none;
+.sessionTab {
+  flex: 1 1 0;
+  max-width: 168px;
+}
+
+.sessionTab[data-selected],
+.workspaceTab:has(:focus-visible),
+.sessionTab:has(:focus-visible) {
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.tabTitle {
+  width: 100%;
+  padding-inline: 8px;
+  text-align: left;
+}
+
+span.tabTitle {
+  align-content: center;
+}
+
+.tabActions {
+  position: absolute;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  padding-inline: 2px;
+  max-width: 100%;
+  border-radius: inherit;
+  background: var(--dsw-alias-bg-layer-1);
+}
+
+.tabActions .action {
+  flex: 0 1 20px;
   justify-content: center;
-  width: 24px;
+  width: 20px;
+  height: 26px;
   padding: 0;
 }
 
-.tab button:focus-visible { outline-offset: -2px; }
+.choice:focus-visible,
+.tabTitle:focus-visible,
+.tabActions .action:focus-visible {
+  background: var(--dsw-alias-interactive-bg-hover);
+  outline: none;
+}
 
-.running {
-  display: inline-block;
-  flex: none;
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  corner-shape: round;
-  background: currentColor;
+@media (hover: hover) {
+  .choice:hover,
+  .tabTitle:hover,
+  .tabActions .action:hover {
+    background: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  .workspaceTab:not(:hover):not(:has(:focus-visible)):not([data-action-open]) .tabActions,
+  .sessionTab:not(:hover):not(:has(:focus-visible)):not([data-action-open]) .tabActions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (hover: none) {
+  .tabGroup .tabActions {
+    position: static;
+  }
+
+  .tabActions .action {
+    width: 18px;
+  }
 }

@@ -2,6 +2,7 @@
 // otherwise this view owns it. Each row subscribes to one stable node key.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import type {
   NodeKey, RenderEntry,
 } from '@deepseek-ai/dsh-client-ui-conversation/client'
@@ -65,7 +66,7 @@ export function ChatView({
   useSession, useChat, useConversation, useSessions, renderSlot,
   sessionId, openFile, openExternalLink, resolveFilePath, useContextMenu,
   loadOlder, consumeOlder, loadThrough, loadImage, inspectCall, chatScroll, forkAt,
-  usePresentation, useProjection, useInteractionIds, dispatchInteraction, t, fileDrag,
+  usePresentation, useProjection, useInteractionIds, useTurnRailTarget, dispatchInteraction, t, fileDrag,
 }: ChatViewSlotProps) {
   const { getTriggerProps } = useContextMenu()
   const getMarkdownTriggerProps = useCallback((target: MarkdownMenuTarget) => getTriggerProps(() => {
@@ -93,6 +94,7 @@ export function ChatView({
   // Host-computed whole-log outline; the merge is view-layer only (the
   // conversation snapshot never carries projection values).
   const turnOutline = useProjection('turnOutline')
+  const turnRailTarget = useTurnRailTarget(target => target)
   const railItems = useMemo(
     () => mergeTurnRailItems(turnNavigationItems, turnOutline),
     [turnNavigationItems, turnOutline],
@@ -228,18 +230,20 @@ export function ChatView({
   const interactionIds = useInteractionIds(ids => ids)
   const textInteraction = useTextInteraction(scroll.columnRef, interactionSurfaceRef, dispatchInteraction, interactionIds)
   const flowContext = useMemo<ChatFlowHookContext>(() => ({ motion: scroll.motion }), [scroll.motion])
+  const turnNavigator = scroll.initialized && (
+    <TurnNavigator
+      items={railItems}
+      activeTurn={scroll.activeTurn}
+      busyTurn={scroll.busyTurn}
+      onNavigate={scroll.navigateToTurn}
+      inSidebar={turnRailTarget !== null}
+      t={t}
+    />
+  )
 
   return (
     <div className={css.frame}>
-      {scroll.initialized && (
-        <TurnNavigator
-          items={railItems}
-          activeTurn={scroll.activeTurn}
-          busyTurn={scroll.busyTurn}
-          onNavigate={scroll.navigateToTurn}
-          t={t}
-        />
-      )}
+      {turnRailTarget === null ? turnNavigator : createPortal(turnNavigator, turnRailTarget)}
       <ChatAside renderSlot={renderSlot} />
       <div className={css.root} data-chat-following-tail={scroll.followingTail ? '' : undefined}>
         <div ref={scroll.listRef} className={css.scroll}>

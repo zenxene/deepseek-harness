@@ -25,6 +25,8 @@ export interface MenuItem {
   danger?: boolean
   /** Child choices opened by hover, focus, click, or ArrowRight; placement follows available space. */
   submenu?: readonly MenuEntry[]
+  /** Give a selectable parent a separate, labeled button for its child menu. */
+  openSubmenuLabel?: string
 }
 
 /** Hairline between item groups (not selectable). */
@@ -481,22 +483,36 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
   const renderEntry = (entry: MenuEntry, columns: ReadonlySet<MenuEntry>) => {
     if ('type' in entry) return renderMenuDecoration(entry)
     const hasSub = entry.submenu !== undefined && entry.submenu.length > 0
+    const split = hasSub && entry.openSubmenuLabel !== undefined
+    const expanded = submenu.entry?.id === entry.id && !submenu.hidden
     return <MenuRow key={entry.id} icon={entry.icon} reserveIcon={columns.has(entry)}
       disabled={entry.disabled} danger={entry.danger} shortcut={entry.shortcut}
       selected={entry.id === selectedId || selectedIds?.includes(entry.id) === true} selection={selection}
-      aria-haspopup={hasSub ? 'menu' : undefined}
-      aria-expanded={hasSub ? submenu.entry?.id === entry.id && !submenu.hidden : undefined}
+      aria-haspopup={hasSub && !split ? 'menu' : undefined}
+      aria-expanded={hasSub && !split ? expanded : undefined}
+      submenuButton={split ? {
+        'aria-label': entry.openSubmenuLabel,
+        'aria-expanded': expanded,
+        onClick: (event) => { submenu.openChild(entry.id, event.currentTarget, true) },
+      } : undefined}
       wrapperProps={hasSub ? {
         onPointerEnter: (event) => {
           if (!menuHoverAllowed(event) || entry.disabled) return
-          const trigger = event.currentTarget.querySelector<HTMLButtonElement>('button')
+          const trigger = event.currentTarget.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
           if (trigger !== null) submenu.openChild(entry.id, trigger)
         },
         onPointerLeave: (event) => { if (menuHoverAllowed(event)) submenu.leave() },
       } : undefined}
-      onFocus={hasSub ? (event) => { submenu.focusParent(entry.id, event.currentTarget) } : undefined}
+      onFocus={hasSub && !split ? (event) => { submenu.focusParent(entry.id, event.currentTarget) } : undefined}
+      onKeyDown={split ? (event) => {
+        if (event.key !== 'ArrowRight' || event.nativeEvent.isComposing) return
+        const trigger = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>('button[aria-haspopup="menu"]')
+        if (trigger === null || trigger === undefined) return
+        event.preventDefault()
+        submenu.openChild(entry.id, trigger, true)
+      } : undefined}
       onClick={(event) => {
-        if (hasSub) submenu.openChild(entry.id, event.currentTarget, true)
+        if (hasSub && !split) submenu.openChild(entry.id, event.currentTarget, true)
         else onSelect?.(entry.id)
       }}>{entry.label}</MenuRow>
   }
@@ -562,7 +578,8 @@ export function Menu({ open, anchor, items = [], children, submenuBackLabel, sel
       {portal ? (list !== false && createPortal(list, document.body)) : list}
       {open && exiting === undefined && submenu.entry !== undefined && <SubmenuPanel key={submenu.entry.id}
         entry={submenu.entry} submenu={submenu} compact={compact} dense={dense} contextual={contextual}
-        backLabel={submenuBackLabel ?? submenu.entry.label} onSelect={onSelect} onClose={onClose} afterSelection={refocusAfterSelection} />}
+        backLabel={submenuBackLabel ?? submenu.entry.label} selection={selection} selectedId={selectedId}
+        selectedIds={selectedIds} onSelect={onSelect} onClose={onClose} afterSelection={refocusAfterSelection} />}
     </span>
   )
 }

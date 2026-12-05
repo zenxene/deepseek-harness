@@ -20,6 +20,7 @@ import { createWorkspaceShortcutControls } from '../src/client/shortcuts.ts'
 import { createWorkspaceViewStore, FLAT_SESSION_ORDER_KEY } from '../src/client/stores.ts'
 import { UNGROUPED_KEY } from '../src/client/tree.ts'
 import { WorkspaceBrowser } from '../src/client/rows/WorkspaceBrowser.tsx'
+import { WorkspaceDialogsHost } from '../src/client/rows/WorkspaceDialogs.tsx'
 import { renderMenuButton } from './menu-button.tsx'
 import rowCss from '../src/client/rows/Rows.module.css'
 import { zh } from '../src/client/locales.ts'
@@ -111,11 +112,18 @@ const renderDirectoryFlowOnly: WorkspaceBrowserProps['renderSlot'] = (name: stri
 // Mounted outside a sidebar, the browser binds its list area to nothing.
 const SECTION_SCROLLER = { bindScrollerRef: () => {} }
 
-function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
+type BrowserFixtureProps = WorkspaceBrowserProps & Pick<React.ComponentProps<typeof WorkspaceDialogsHost>,
+  'useWorkspaceActionRequest' | 'settleWorkspaceAction' | 'renameWorkspace' | 'deleteWorkspace'>
+
+function BrowserFixture(props: BrowserFixtureProps) {
+  return <><WorkspaceBrowser {...props} /><WorkspaceDialogsHost {...props} /></>
+}
+
+function mount(overrides: Partial<BrowserFixtureProps> = {}) {
   const controls = createWorkspaceShortcutControls()
   const request = createSnapshotStore<WorkspaceActionRequest | null>(null)
   const store = createWorkspaceViewStore().create()
-  const props: WorkspaceBrowserProps = {
+  const props: BrowserFixtureProps = {
     useWorkspaceActionRequest: bindSnapshotSelector(request),
     settleWorkspaceAction: () => { request.set(null) },
     useContextMenuTarget: selector => selector(null),
@@ -156,7 +164,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
     t,
     ...overrides,
   }
-  const view = render(<WorkspaceBrowser {...props} />)
+  const view = render(<BrowserFixture {...props} />)
   return { view, props, store, controls, openDialog: (workspaceId: WorkspaceId, displayTitle: string, action: 'rename' | 'delete') => {
     const storedTitle = props.useWorkspaces(state => state.items.find(row => row.workspaceId === workspaceId)?.title ?? displayTitle)
     act(() => { request.set({ action, workspaceId, displayTitle, storedTitle }) })
@@ -166,7 +174,7 @@ function mount(overrides: Partial<WorkspaceBrowserProps> = {}) {
 /** Re-render with (possibly) changed props — WorkspaceBrowser has no side channel. */
 function rerender(b: ReturnType<typeof mount>, overrides: Partial<WorkspaceBrowserProps>) {
   Object.assign(b.props, overrides)
-  b.view.rerender(<WorkspaceBrowser {...b.props} />)
+  b.view.rerender(<BrowserFixture {...b.props} />)
 }
 
 describe('WorkspaceBrowser', () => {

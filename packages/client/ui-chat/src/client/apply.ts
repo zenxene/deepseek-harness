@@ -34,6 +34,7 @@ import { EMPTY_CHAT_SNAPSHOT } from './contract/snapshot.ts'
 import { ApprovalCommand } from './chat/ApprovalCommand.tsx'
 import { sessionFilePath } from './file-path.ts'
 import { ChatView } from './chat/ChatView.tsx'
+import { TurnRailTarget } from './chat/TurnNavigator.tsx'
 import { ChatFlow } from './chat/ChatFlow.tsx'
 import { registerChatNodeRenderers } from './chat/register-node-renderers.ts'
 import { UserContent } from './chat/UserContent.tsx'
@@ -88,6 +89,8 @@ export const inject = [
  * @param ctx - Client root context.
  */
 export function apply(ctx: Context): void {
+  const turnRailTarget = createSnapshotStore<HTMLDivElement | null>(null)
+  const bindTurnRail = (element: HTMLDivElement | null): void => { turnRailTarget.set(element) }
   const quotaNotice = createSnapshotStore<QuotaNoticeState | null>(null)
   let quotaNoticeSeq = 0
   // Each hold is its own token, so a release can only drop the hold it was
@@ -274,7 +277,7 @@ export function apply(ctx: Context): void {
         return {
           ...nodeSources(binding),
           fileDrag: ctx.fileDrag.actions,
-          hooks: { presentation, interactionIds: ctx.uiConversation.interactions },
+          hooks: { presentation, interactionIds: ctx.uiConversation.interactions, turnRailTarget },
           dispatchInteraction: gesture => ctx.uiConversation.interactions.dispatch(sessionId, gesture),
           // Files open in the right Sidebar, not in a desktop application: the
           // content stays in the product, beside the conversation that produced
@@ -335,6 +338,10 @@ export function apply(ctx: Context): void {
     }, ChatView)
     return disposeView
   })
+  ctx.slots.inject('sidebar.rail.accessory', () => ctx.slots.register({
+    name: 'sidebar.rail.accessory',
+    inject: () => ({ bind: bindTurnRail }),
+  }, TurnRailTarget))
   registerFenceLayers(ctx)
 
   // The quota notice host lives in the frame-wide layer so a notice outlives

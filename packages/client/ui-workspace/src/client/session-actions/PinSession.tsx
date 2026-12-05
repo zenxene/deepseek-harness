@@ -26,15 +26,16 @@ function usePinState({ sessionId, usePinned, useArchived, useSessionAccess }: Pi
  * @param props - owner share, the access Hook, and the pin share.
  * @returns the button, or null for an archived or refused Session.
  */
-export function PinSessionRowButton(props: SessionRowActionProps<PinSessionInjected>) {
-  const { sessionId, pinSession, unpinSession, t } = props
+export function PinSessionRowButton(props: PinState & Pick<SessionRowActionProps<PinSessionInjected>,
+  'pinSession' | 'unpinSession' | 't'> & { className?: string | undefined }) {
+  const { sessionId, pinSession, unpinSession, t, className = css.iconButton } = props
   const { pinned, archived, allowed } = usePinState(props)
   if (archived || !allowed) return null
   return (
     <Tooltip label={t(pinned ? 'actions.unpin' : 'actions.pin')} side="bottom" align="end" delayMs={500} portal>
       <button
         type="button"
-        className={clsx(css.iconButton, pinned && css.pinnedAction)}
+        className={clsx(className, pinned && css.pinnedAction)}
         aria-label={t(pinned ? 'menu.unpinSession' : 'menu.pinSession')}
         onClick={() => { (pinned ? unpinSession : pinSession)(sessionId) }}
       >

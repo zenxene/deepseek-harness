@@ -144,11 +144,11 @@ export function ConversationSessionHeader({
   const currentInMore = moreTabs.some(tab => tab.id === active?.id)
   return (
     <>
-      <div className={css.titleRow}>
+      <div className={css.titleRow} data-conversation-title-row="">
         {!hideChrome && (
           <>
             <div className={css.titleCluster}>
-              <nav className={css.crumbs} aria-label={t('session.hierarchy')}>
+              <nav className={css.crumbs} aria-label={t('session.hierarchy')} data-has-ancestors={ancestry.length > 1 || undefined}>
                 {ancestry.map((summary, index) => {
                   const last = index === ancestry.length - 1
                   // The current crumb has no navigation, so it is plain text

@@ -423,6 +423,11 @@ export function SidebarRoot({
               expandSidebar: () => { if (collapsed) toggleSidebar() },
             }, { hookContext: sectionHookContext })}
           </div>
+          {!wide && !drawer && width > 0 && (
+            <div className={css.railAccessory}>
+              {renderSlot('sidebar.rail.accessory', {})}
+            </div>
+          )}
         </div>
         <span className={css.scrollFade} aria-hidden="true" />
       </div>

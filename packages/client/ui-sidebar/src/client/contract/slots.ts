@@ -275,6 +275,7 @@ export type SidebarRootComponentProps =
     | 'sidebar.toggle.badge'
     | 'sidebar.panellist.actions'
     | 'sidebar.workspaces'
+    | 'sidebar.rail.accessory'
     | 'sidebar.settings'
     | 'sidebar.footer.action'
     | 'sidebar.session.action'

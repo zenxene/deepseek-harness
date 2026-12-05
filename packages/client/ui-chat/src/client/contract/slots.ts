@@ -331,6 +331,8 @@ export interface ChatViewInjected {
   hooks: {
     /** Live plugin IDs; removed plugins dismiss their active surface. */
     interactionIds: ObservableSnapshot<readonly string[]>
+    /** Sidebar-owned location for the active Chat's turn marks. */
+    turnRailTarget: ObservableSnapshot<HTMLDivElement | null>
     /** Live presentation policy derived from the accepted work-details mode. */
     presentation: ObservableSnapshot<ChatPresentationPolicy>
   }

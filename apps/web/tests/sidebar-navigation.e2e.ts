@@ -8,6 +8,7 @@ import { brandString } from '@deepseek-ai/dsh-brand'
 import type { SessionId } from '@deepseek-ai/dsh-session'
 import { launchWebScaffold, seedSession, watchConsole } from './scaffold.ts'
 import { openSettings } from './support.ts'
+import { createChatScrollFixture } from './chat-scroll-fixture.ts'
 
 async function chooseWorkspaceNavigation(page: Page, setting: Locator, label: string) {
   const trigger = setting.getByRole('button')
@@ -26,7 +27,7 @@ async function expectTitleToFollowSidebar(opener: Locator, from: number, to: num
     const sidebar = frame.querySelector('[data-slot="sidebar"]')!.parentElement!
     const center = frame.querySelector('[data-rightbar-col]')!.previousElementSibling!
     const header = frame.querySelector('[data-conversation-header-leading]')!.closest('header')!
-    const title = header.querySelector('nav')!
+    const title = header.querySelector('[data-conversation-title-row]')!
     const read = () => ({
       width: sidebar.getBoundingClientRect().width,
       titleX: title.getBoundingClientRect().left,
@@ -275,7 +276,7 @@ it.each(['light', 'dark'] as const)('keeps the opener fixed and renders each wor
         if (mode !== 'sidebar') {
           const geometry = await header.evaluate((element) => {
             const workspace = element.querySelector('[data-workspace-navigation]')!.getBoundingClientRect()
-            const title = element.querySelector('nav')!.getBoundingClientRect()
+            const title = element.querySelector('[data-conversation-title-row]')!.getBoundingClientRect()
             return { headerHeight: element.getBoundingClientRect().height,
               centerDelta: Math.abs(workspace.y + workspace.height / 2 - title.y - title.height / 2) }
           })
@@ -322,6 +323,7 @@ it.each(['switcher', 'tabs'] as const)('opens a ready composer for an unvisited 
       await chooseWorkspaceNavigation(page, setting, mode === 'tabs' ? 'Toolbar tabs' : 'Toolbar switcher')
       await dialog.getByRole('button', { name: 'Close', exact: true }).click()
       const toolbar = page.locator(`[data-workspace-navigation="${mode}"]`)
+      if (mode === 'tabs') await toolbar.getByText('Ungrouped', { exact: true }).hover({ position: { x: 8, y: 12 } })
       await toolbar.getByRole('button', { name: mode === 'tabs' ? 'Open workspace' : 'Toolbar switcher', exact: true }).click()
       await page.getByRole('menuitem', { name: 'pojia', exact: true }).click()
       const conversation = page.locator('[data-conversation-content]')
@@ -336,6 +338,190 @@ it.each(['switcher', 'tabs'] as const)('opens a ready composer for an unvisited 
       await page.reload()
       await expect.poll(() => chip.textContent()).toBe('pojia')
       await composer.waitFor()
+    } finally {
+      await browser.close()
+    }
+  } finally {
+    await scaffold.close()
+  }
+})
+
+it('moves the turn directory into the icon rail and manages five Session tabs through the Workspace menu', async () => {
+  const scaffold = await launchWebScaffold()
+  try {
+    const alpha = await scaffold.ctx.workspaceRegistry.create(scaffold.workspaceCwd)
+    await alpha.setTitle('Alpha workspace')
+    const betaPath = join(scaffold.workspaceCwd, 'beta')
+    await mkdir(betaPath)
+    await scaffold.ctx.workspaceRegistry.create(betaPath)
+    for (const title of ['Foxtrot', 'Echo', 'Delta', 'Charlie', 'Bravo', 'Alpha']) {
+      const fixture = createChatScrollFixture({ markerPrefix: title, title, turns: title === 'Alpha' ? 44 : 2 })
+      const id = await seedSession(scaffold, fixture.log, 'toolbar-session-' + title.toLowerCase())
+      await alpha.attachSession(id)
+      // Reflect titles from the recorded log, as the Host does after the Session is first opened.
+      if (title !== 'Alpha') await scaffold.ctx.sessionController.resolveAgent(id)
+    }
+    const browser = await chromium.launch()
+    try {
+      const page = await browser.newPage({ viewport: { width: 1640, height: 900 }, locale: 'en-US' })
+      const errors = watchConsole(page)
+      await page.goto(scaffold.authenticatedUrl)
+      const initial = page.locator('[data-row-key="session:toolbar-session-alpha"]')
+      const group = page.locator('[data-row-key="workspace:' + alpha.id + '"]')
+      await expect.poll(async () => {
+        if (await initial.isVisible()) return true
+        if (await group.getAttribute('aria-expanded') === 'false') await group.click()
+        return initial.isVisible()
+      }).toBe(true)
+      await initial.click()
+      const viewTabs = page.locator('[data-conversation-tabs]')
+      for (const view of ['Trajectory', 'Chat']) {
+        const tab = viewTabs.getByRole('tab', { name: view })
+        await tab.click()
+        expect(await tab.getAttribute('aria-selected')).toBe('true')
+        const decoration = await tab.evaluate(el => ({
+          after: getComputedStyle(el, '::after').content,
+          line: getComputedStyle(el).textDecorationLine,
+          bottomBorder: getComputedStyle(el).borderBottomWidth,
+        }))
+        expect(decoration).toEqual({ after: 'none', line: 'none', bottomBorder: '0px' })
+      }
+
+      const turnNavigation = page.getByRole('navigation', { name: 'Turn navigation' })
+      await turnNavigation.waitFor()
+      expect(await page.locator('[data-turn-rail-target]').count()).toBe(0)
+      const sidebar = page.locator('[data-slot="sidebar"]').locator('..')
+      await page.locator('[data-sidebar-opener]').click()
+      const target = page.locator('[data-turn-rail-target]')
+      const mark = target.getByRole('button').last()
+      await mark.waitFor()
+      expect(await turnNavigation.count()).toBe(1)
+      await mark.hover()
+      const preview = page.locator('[role="tooltip"]').filter({ hasText: 'CHAT_SCROLL_' })
+      await expect.poll(async () => {
+        const [markBox, sidebarBox, previewBox] = await Promise.all([mark.boundingBox(), sidebar.boundingBox(), preview.boundingBox()])
+        return {
+          railWidth: sidebarBox?.width,
+          markStartsInsideRail: markBox !== null && sidebarBox !== null && markBox.x >= sidebarBox.x,
+          markEndsInsideRail: markBox !== null && sidebarBox !== null && markBox.x + markBox.width <= sidebarBox.x + sidebarBox.width,
+          previewOffset: previewBox === null || sidebarBox === null ? null : Math.round(previewBox.x - sidebarBox.x - sidebarBox.width),
+        }
+      }).toMatchObject({ railWidth: 56, markStartsInsideRail: true, markEndsInsideRail: true, previewOffset: expect.any(Number) })
+      const railRight = await sidebar.evaluate(el => el.getBoundingClientRect().right)
+      expect((await preview.boundingBox())?.x).toBeGreaterThanOrEqual(railRight)
+      const firstTurn = target.getByRole('button', { name: /^(Load and jump|Jump) to turn 1$/ })
+      await target.locator('[class*="scroller"]').hover()
+      await page.mouse.wheel(0, -500)
+      await firstTurn.click()
+      await expect.poll(() => firstTurn.getAttribute('aria-current'), { timeout: 15_000 }).toBe('true')
+
+      await openSettings(page, 'en')
+      const settings = page.getByRole('dialog', { name: 'Settings', exact: true })
+      const keepIcons = settings.getByRole('switch', { name: 'Keep icons when the left sidebar is collapsed' })
+      await keepIcons.click()
+      await chooseWorkspaceNavigation(page, settings.getByRole('group', { name: 'Workspace navigation', exact: true }), 'Toolbar tabs')
+      await settings.getByRole('button', { name: 'Close', exact: true }).click()
+      await target.waitFor({ state: 'detached' })
+      await turnNavigation.waitFor()
+      const toolbar = page.locator('[data-workspace-navigation="tabs"]').first()
+      const alphaTab = toolbar.getByRole('button', { name: 'Alpha workspace', exact: true })
+      const workspaceSwitcher = toolbar.getByRole('button', { name: 'Toolbar switcher', exact: true })
+      const revealSwitcher = async () => {
+        await alphaTab.hover({ position: { x: 8, y: 12 } })
+        await workspaceSwitcher.click()
+      }
+      const openHistory = async (title: string) => {
+        await revealSwitcher()
+        await page.getByRole('menuitem', { name: 'Show sessions in Alpha workspace', exact: true }).click()
+        await expect.poll(() => page.getByRole('menuitem').allTextContents()).toContain(title)
+        await page.getByRole('menuitem', { name: title, exact: true }).click()
+      }
+      for (const title of ['Bravo', 'Charlie', 'Delta', 'Echo']) await openHistory(title)
+      const tabs = toolbar.getByRole('tablist', { name: 'Sessions', exact: true })
+      const names = () => tabs.getByRole('tab').allTextContents()
+      await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'])
+      const echo = tabs.getByRole('tab', { name: 'Echo', exact: true })
+      const echoGroup = echo.locator('..')
+      const workspaceActions = toolbar.getByRole('button', { name: 'Workspace actions for Alpha workspace', exact: true })
+      const sessionActions = echoGroup.getByRole('button', { name: 'Session actions for Echo', exact: true })
+      const archive = echoGroup.getByRole('button', { name: 'Archive session', exact: true })
+      const pin = echoGroup.getByRole('button', { name: 'Pin session', exact: true })
+      const actionOpacity = (button: Locator) => button.evaluate(el => getComputedStyle(el.parentElement!).opacity)
+      await page.mouse.click(600, 650)
+      for (const button of [workspaceActions, sessionActions, archive, pin]) {
+        expect(await actionOpacity(button), await button.getAttribute('aria-label') ?? '').toBe('0')
+      }
+      await alphaTab.hover({ position: { x: 8, y: 12 } })
+      for (const name of ['Toolbar switcher', 'Open workspace', 'Close workspace tab', 'New session in Alpha workspace']) {
+        await toolbar.getByRole('button', { name, exact: true }).click({ trial: true })
+      }
+      await workspaceActions.click()
+      await page.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await echo.hover({ position: { x: 8, y: 12 } })
+      await sessionActions.click()
+      await page.getByRole('menuitem', { name: 'Rename', exact: true }).waitFor()
+      await page.keyboard.press('Escape')
+      await pin.click()
+      const unpin = echoGroup.getByRole('button', { name: 'Unpin session', exact: true })
+      await unpin.waitFor()
+      await unpin.click()
+      await pin.waitFor()
+      await archive.click()
+      await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta'])
+      await expect.poll(() => tabs.getByRole('tab', { selected: true }).textContent()).toBe('Delta')
+      await revealSwitcher()
+      await page.getByRole('menuitem', { name: 'Show sessions in Alpha workspace', exact: true }).click()
+      await page.getByRole('menuitem', { name: /Echo.*Archived/i }).click()
+      await page.getByRole('menuitem', { name: 'Echo', exact: true }).click()
+      await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo'])
+      await page.locator('[data-sidebar-opener]').click()
+      await openSettings(page, 'en')
+      await keepIcons.click()
+      await settings.getByRole('button', { name: 'Close', exact: true }).click()
+      await page.locator('[data-sidebar-opener]').click()
+      await target.waitFor()
+      await tabs.getByRole('tab', { name: 'Charlie', exact: true }).click({ position: { x: 8, y: 12 } })
+      await sidebar.getByRole('button', { name: /^New session$/i }).click()
+      await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'New Session', 'Delta'])
+
+      const composer = page.locator('[data-composer-input][contenteditable="true"]')
+      await composer.fill('draft in a separate tab')
+      const blank = tabs.getByRole('tab', { name: 'New Session', exact: true })
+      await blank.dblclick({ position: { x: 8, y: 12 } })
+      await page.getByRole('textbox', { name: 'Session name', exact: true }).fill('Local draft')
+      await page.getByRole('textbox', { name: 'Session name', exact: true }).press('Enter')
+      await expect.poll(names).toEqual(['Alpha', 'Bravo', 'Charlie', 'Local draft', 'Delta'])
+      await openHistory('Echo')
+      await expect.poll(names).toEqual(['Bravo', 'Charlie', 'Local draft', 'Delta', 'Echo'])
+      await tabs.getByRole('tab', { name: 'Local draft', exact: true }).click({ position: { x: 8, y: 12 } })
+      await expect.poll(() => composer.textContent()).toBe('draft in a separate tab')
+
+      await alphaTab.dblclick({ position: { x: 8, y: 12 } })
+      await page.getByRole('textbox', { name: 'Workspace name', exact: true }).fill('Renamed workspace')
+      await page.getByRole('textbox', { name: 'Workspace name', exact: true }).press('Enter')
+      const renamed = toolbar.getByRole('button', { name: 'Renamed workspace', exact: true })
+      await renamed.waitFor()
+      expect(alpha.title).toBe('Renamed workspace')
+      await page.reload()
+      await renamed.waitFor()
+      await expect.poll(() => composer.textContent()).toBe('draft in a separate tab')
+      await tabs.getByRole('tab', { name: 'Local draft', exact: true }).hover({ position: { x: 8, y: 12 } })
+      await tabs.getByRole('button', { name: 'Close session tab Local draft', exact: true }).click()
+      await expect.poll(names).not.toContain('Local draft')
+      await renamed.hover({ position: { x: 8, y: 12 } })
+      await workspaceSwitcher.click()
+      await page.getByRole('menuitem', { name: 'Show sessions in Renamed workspace', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Local draft', exact: true }).click()
+      await expect.poll(() => composer.textContent()).toBe('draft in a separate tab')
+      await page.setViewportSize({ width: 720, height: 850 })
+      await expect.poll(async () => tabs.getByRole('tab').count()).toBeLessThan(5)
+      expect(await tabs.getByRole('tab', { selected: true }).textContent()).toBe('Local draft')
+      await renamed.hover({ position: { x: 8, y: 12 } })
+      await workspaceSwitcher.click()
+      await page.getByRole('menuitem', { name: 'beta', exact: true }).click()
+      await toolbar.getByRole('button', { name: 'beta', exact: true }).waitFor()
+      expect(errors.pageErrors).toEqual([])
     } finally {
       await browser.close()
     }

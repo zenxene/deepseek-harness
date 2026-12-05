@@ -50,13 +50,15 @@ import {
   type ArchiveSessionInjected, type DirectoryFlowSlotName, type ForkSessionInjected, menuOpenStateFactory, type PinSessionInjected,
   type SessionArchiveConfirmInjected, type SessionArchiveConfirmRequest,
   type RenameSessionInjected, type RowToast, type RowToastInjected, type RowToastState, type SessionRenameDialogInjected,
-  type WorkspaceActionRequest, type SessionIdInjected, type WorkspaceBrowserInjected, type WorkspacePickerInjected,
+  type WorkspaceActionRequest, type SessionIdInjected, type WorkspaceBrowserInjected,
+  type WorkspaceDialogsInjected, type WorkspacePickerInjected,
 } from './contract/slots.ts'
 import { createWorkspaceShortcutControls, installWorkspaceShortcuts } from './shortcuts.ts'
 import { UiWorkspaceService } from './navigation.ts'
 import { WorkspaceToolbar, WorkspaceNavigationSetting, type WorkspaceToolbarInjected } from './WorkspaceToolbar.tsx'
 import { createWorkspaceViewStore } from './stores.ts'
 import { WorkspaceBrowser } from './rows/WorkspaceBrowser.tsx'
+import { WorkspaceDialogsHost } from './rows/WorkspaceDialogs.tsx'
 import { ArchiveSessionRowButton, SessionArchiveConfirmDialog } from './session-actions/ArchiveSession.tsx'
 import { derive } from './session-actions/derived.ts'
 import { registerSessionMenus } from './session-actions/context-menus.tsx'
@@ -173,10 +175,20 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   const browsing = {
     current: () => viewInstance.getSnapshot().navigationByHost?.[hostKey()],
     enabled: () => (viewInstance.getSnapshot().navigationMode ?? 'sidebar') !== 'sidebar',
-    record: (target: Parameters<typeof viewInstance.actions.recordVisit>[1], id?: SessionId) => {
-      viewInstance.actions.recordVisit(hostKey(), target, id)
+    tabMode: () => viewInstance.getSnapshot().navigationMode === 'tabs',
+    host: hostKey,
+    record: (target: Parameters<typeof viewInstance.actions.recordVisit>[1], id?: SessionId, tabId?: SessionId) => {
+      viewInstance.actions.recordVisit(hostKey(), target, id, tabId)
     },
-    prune: (ids: readonly WorkspaceId[]) => { viewInstance.actions.pruneNavigation(hostKey(), ids) },
+    insertTab: (target: Parameters<typeof viewInstance.actions.insertSessionTab>[1], id: SessionId, after?: SessionId) => {
+      viewInstance.actions.insertSessionTab(hostKey(), target, id, after)
+    },
+    removeTab: (target: Parameters<typeof viewInstance.actions.closeSessionTab>[1], id: SessionId) => {
+      viewInstance.actions.closeSessionTab(hostKey(), target, id)
+    },
+    prune: (ids: readonly WorkspaceId[], archived: readonly SessionId[]) => {
+      viewInstance.actions.pruneNavigation(hostKey(), ids, archived)
+    },
   }
   const uiWorkspace = new UiWorkspaceService(
     ctx, ctx.remote.directoryPicker, workspaces, sessions, viewInstance.actions, notify, config.recentViewLimit, browsing,
@@ -362,7 +374,6 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
         run: () => { requestWorkspaceAction(workspaceId, displayTitle, 'delete') } }] : [],
   }), 'workspace: delete menu action')
   const browserInjected = (): WorkspaceBrowserInjected => ({
-    settleWorkspaceAction: () => { workspaceActionRequest.set(null) },
     // Explicit group actions keep their target; unscoped New Session inherits
     // the current Session Workspace before the recent-Workspace fallback.
     startSession: (workspaceId, options) => { uiWorkspace.startSession(workspaceId, options) },
@@ -371,8 +382,6 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     searchResultLimit: sessions.searchResultLimit,
     requestSessionRename,
     notifyArchivedNotOpenable: () => { notify({ kind: 'archivedNotOpenable' }) },
-    renameWorkspace: async (workspaceId, title) => { await workspaces.rename(workspaceId, title) },
-    deleteWorkspace: async (workspaceId) => { await workspaces.delete(workspaceId) },
     insertWorkspaceBefore: async (workspaceId, beforeWorkspaceId) => {
       await workspaces.insertBefore(workspaceId, beforeWorkspaceId)
     },
@@ -382,7 +391,7 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
     requestAddWorkspace: shortcutControls.add,
     closeAddWorkspace: shortcutControls.closeAdd,
     setDirectoryBusy: shortcutControls.directoryBusy,
-    hooks: { workspaceActionRequest, contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,
+    hooks: { contextMenuTarget: ctx.contextMenus.active, directoryFlow: browserFlowSource, hostInfo,
       workspaceShortcuts: shortcutControls.state, shortcuts: ctx.shortcuts.catalog },
   })
   const pickerInjected = (directoryFlow: HostObservable<boolean>) => (): WorkspacePickerInjected => ({
@@ -392,8 +401,17 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   // Each registration declares its owned children in the same call; slot
   // injection follows both the owner and declaration HMR lifetimes.
   const toolbarInjected = (showSessionTitle: boolean): WorkspaceToolbarInjected => ({
+    ...archiveInjected(),
+    ...pinInjected(),
+    requestSessionRename,
+    requestWorkspaceRename: (id, title) => { requestWorkspaceAction(id, title, 'rename') },
     browse: (target) => { uiWorkspace.browseWorkspace(target) },
-    hooks: { hostKey: { getSnapshot: hostKey, subscribe: hostInfo.subscribe } },
+    openSessionTab: (target, id) => { uiWorkspace.openSessionTab(target, id) },
+    closeSessionTab: (target, id) => { uiWorkspace.closeSessionTab(target, id) },
+    startSessionTab: (workspaceId) => { uiWorkspace.startSession(workspaceId) },
+    canRestoreSession: id => ctx.remoteAccess.source('session', id, 'workspace/unarchiveSession').getSnapshot(),
+    hooks: { hostKey: { getSnapshot: hostKey, subscribe: hostInfo.subscribe }, archived: archivedSet, pinned: pinnedSet,
+      contextMenuTarget: ctx.contextMenus.active },
     showSessionTitle,
   })
   ctx.slots.inject('shell.context', () => ctx.slots.register({
@@ -440,6 +458,15 @@ export function apply(ctx: Context, config: SyncedConfig<WorkspaceNavigationConf
   // The surfaces the actions raise live in the frame-wide layer: they must
   // outlive the row menu the action sat in.
   ctx.slots.inject('shell.overlay', function* () {
+    yield ctx.slots.register({
+      name: 'shell.overlay', id: 'workspace.dialogs', locale: NS,
+      inject: (): WorkspaceDialogsInjected => ({
+        hooks: { workspaceActionRequest },
+        settleWorkspaceAction: () => { workspaceActionRequest.set(null) },
+        renameWorkspace: async (id, title) => { await workspaces.rename(id, title) },
+        deleteWorkspace: async (id) => { await workspaces.delete(id) },
+      }),
+    }, WorkspaceDialogsHost)
     yield ctx.slots.register({
       name: 'shell.overlay', id: 'workspace.session-rename', locale: NS, inject: renameDialogInjected,
     }, SessionRenameDialog)

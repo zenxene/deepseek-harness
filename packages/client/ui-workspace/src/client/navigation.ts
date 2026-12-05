@@ -83,9 +83,8 @@ export interface UiWorkspace {
    */
   connectWorkspace(workspaceId: WorkspaceId, options?: Pick<StartSessionOptions, 'agentPreset'>): Promise<SessionId>
   /**
-   * Open the Workspace blank `connectWorkspace` resolves, so New Session returns to that blank's
-   * unsent draft. A creation the Host refuses is shown through the Workspace notice and leaves the
-   * selection as it was.
+   * Open a new Session tab for an explicit toolbar creation, or resolve the Workspace's
+   * reusable blank for existing draft and preset flows. A Host refusal leaves selection in place.
    * @param workspaceId - explicit target; absent inherits the current or most recent Workspace.
    * @param options - initial content, the blank's preset, and `whenDraftExists`, which decides
    * whether existing text or attachments are kept, replaced, or followed by the prompt.
@@ -167,8 +166,12 @@ export class DirectoryBrowseError extends Error {
 interface BrowsingView {
   current(): WorkspaceNavigation | undefined
   enabled(): boolean
-  record(target: WorkspaceTarget, id?: SessionId): void
-  prune(ids: readonly WorkspaceId[]): void
+  tabMode(): boolean
+  host(): string
+  record(target: WorkspaceTarget, id?: SessionId, tabId?: SessionId): void
+  insertTab(target: WorkspaceTarget, id: SessionId, after?: SessionId): void
+  removeTab(target: WorkspaceTarget, id: SessionId): void
+  prune(ids: readonly WorkspaceId[], archived: readonly SessionId[]): void
 }
 
 /** Implements Workspace archive and directory UI operations. */
@@ -178,6 +181,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     readonly agentPreset: string | undefined
     readonly attempt: Promise<SessionId>
   }>()
+  private creatingTab = false
   private readonly lifetime = new AbortController()
   private readonly selection = createSnapshotStore<MainSelection>(
     {}, { persist: { name: 'dsh.sessions.current' } },
@@ -313,6 +317,50 @@ class UiWorkspaceService extends Service implements UiWorkspace {
   }
 
   /**
+   * Reveal a Session through the Workspace account selected in the toolbar.
+   * @param workspace - named Workspace or Ungrouped.
+   * @param id - in-scope Session.
+   */
+  openSessionTab(workspace: WorkspaceTarget, id: SessionId): void {
+    const signal = this.ctx.layout.beginNavigation()
+    this.replaceMain(id, signal, 'reveal', undefined, workspace)
+  }
+
+  /**
+   * Close a Session's navigation entry and choose a neighbor when it was active.
+   * @param workspace - account that owns the tab order.
+   * @param id - Session whose entry should close.
+   */
+  closeSessionTab(workspace: WorkspaceTarget, id: SessionId): void {
+    const browsing = this.browsing
+    if (browsing === undefined) return
+    const view = browsing.current()
+    const selection = this.selection.getSnapshot()
+    const current = selection.subagentAddress?.parentSessionId ?? selection.sessionId
+    const active = current === id && (view?.active === undefined || workspace === view.active)
+    const order = view?.sessionTabs?.[workspace ?? ''] ?? []
+    const index = order.indexOf(id)
+    browsing.removeTab(workspace, id)
+    if (!active) return
+    const snapshot = this.workspaces.list.getSnapshot()
+    const summaries = this.sessions.list.getSnapshot().byId
+    const members = snapshot.items.find(item => item.workspaceId === workspace)?.sessionIds
+    const eligible = (candidate: SessionId) => summaries[candidate] !== undefined
+      && !snapshot.archivedSessionIds.includes(candidate)
+      && (workspace === null
+        ? !snapshot.items.some(item => item.sessionIds.includes(candidate))
+        : members?.includes(candidate) === true)
+    const next = index < 0 ? order.findLast(eligible)
+      : order.slice(index + 1).find(eligible) ?? order.slice(0, index).findLast(eligible)
+    if (next !== undefined) {
+      this.openSessionTab(workspace, next)
+    } else {
+      browsing.record(workspace)
+      this.clearMain()
+    }
+  }
+
+  /**
    * Restore a Workspace's last viewed Session or open its blank conversation.
    * @param target - a workspace identity, or null to browse ungrouped sessions.
    */
@@ -324,11 +372,14 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     const navigation = this.browsing?.current()
     const assigned = new Set(state.items.flatMap(item => item.sessionIds))
     const members = workspace?.sessionIds ?? sessions.ids.filter(id => !assigned.has(id))
-    const saved = target === null ? navigation?.ungrouped : navigation?.recent[target]
-    const summary = saved === undefined ? undefined : sessions.byId[saved]
-    const member = summary?.parentId ?? saved
-    const selected = saved !== undefined && member !== undefined && members.includes(member) && summary !== undefined
-      && !state.archivedSessionIds.includes(member) ? saved : undefined
+    const last = target === null ? navigation?.ungrouped : navigation?.recent[target]
+    const order = this.browsing?.tabMode() === true ? navigation?.sessionTabs?.[target ?? ''] : undefined
+    const eligible = (id: SessionId): boolean => {
+      const summary = sessions.byId[id]
+      const member = summary?.parentId ?? id
+      return summary !== undefined && members.includes(member) && !state.archivedSessionIds.includes(member)
+    }
+    const selected = last !== undefined && eligible(last) ? last : order?.findLast(eligible)
     if (selected === undefined) {
       if (target === null) {
         this.browsing?.record(null)
@@ -396,6 +447,11 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       ? recentWorkspace(workspace.items, sessions.byId)
       : undefined
     const browsing = this.browsing?.enabled() === true ? this.browsing.current()?.active : undefined
+    if (options === undefined && this.browsing?.tabMode() === true) {
+      const target = workspaceId ?? (browsing === undefined ? currentWorkspaceId ?? recent ?? null : browsing)
+      void this.startSessionTab(target, currentWorkspaceId)
+      return
+    }
     const target = workspaceId ?? currentWorkspaceId
       ?? (browsing === null ? undefined : browsing ?? recent)
     if (target === undefined) {
@@ -416,6 +472,35 @@ class UiWorkspaceService extends Service implements UiWorkspace {
     )
   }
 
+  private async startSessionTab(target: WorkspaceTarget, currentWorkspaceId: WorkspaceId | undefined): Promise<void> {
+    const browsing = this.browsing
+    if (this.creatingTab || browsing === undefined) return
+    const host = browsing.host()
+    const selection = this.selection.getSnapshot()
+    const current = selection.subagentAddress?.parentSessionId ?? selection.sessionId
+    const active = browsing.current()?.active
+    const sameWorkspace = target === (active === undefined ? currentWorkspaceId ?? null : active)
+    const after = sameWorkspace ? current : undefined
+    const cwd = target === null && current !== undefined && sameWorkspace
+      ? this.sessions.list.getSnapshot().byId[current]?.cwd : undefined
+    const navigation = AbortSignal.any([this.ctx.layout.beginNavigation(), this.lifetime.signal])
+    this.creatingTab = true
+    try {
+      const id = await this.sessions.create(target === null
+        ? cwd === undefined ? {} : { cwd }
+        : { workspaceId: target })
+      if (this.lifetime.signal.aborted || browsing.host() !== host) return
+      browsing.insertTab(target, id, after)
+      if (!navigation.aborted) this.replaceMain(id, navigation, 'reveal', undefined, target)
+    } catch (error: unknown) {
+      if (!navigation.aborted && browsing.host() === host) {
+        this.notify({ kind: 'createFailed', message: creationFailureMessage(error) })
+      }
+    } finally {
+      this.creatingTab = false
+    }
+  }
+
   private prepareDraft(binding: SessionBinding, options: DraftInitializationOptions): void {
     const conversation = this.ctx.get('conversation')
     if (conversation === undefined) this.draftPreparationFailed()
@@ -430,7 +515,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   async archiveSession(sessionId: SessionId, options: { readonly stopActivity?: boolean } = {}): Promise<void> {
     await this.workspaces.archiveSession(sessionId, options)
-    if (this.mainReference?.sessionId === sessionId) this.clearMain()
+    if (this.mainReference?.sessionId === sessionId) this.leaveArchivedSession(sessionId)
   }
 
   async unarchiveSession(sessionId: SessionId): Promise<void> {
@@ -506,7 +591,8 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       if (workspace.phase === 'ready' && workspace.state === 'idle') {
         const ids = workspace.items.map(item => item.workspaceId)
         const active = this.browsing?.current()?.active
-        this.browsing?.prune(ids)
+        this.clearArchivedCurrent()
+        this.browsing?.prune(ids, workspace.archivedSessionIds)
         if (this.browsing !== undefined && this.browsing.enabled() && active != null && !ids.includes(active)) {
           this.browsing.record(null)
           this.clearMain(this.ctx.layout.panelInfo.getSnapshot().activePanelId === null)
@@ -526,7 +612,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   private async restoreSelection(workspaces: WorkspaceSnapshot, sessions: SessionListState): Promise<void> {
     const navigationView = this.browsing?.enabled() === true ? this.browsing.current() : undefined
-    if (navigationView?.empty === true && navigationView.active === null) return
+    if (navigationView?.empty === true && (navigationView.active === null || this.browsing?.tabMode() === true)) return
     const saved = this.selection.getSnapshot()
     if (saved.subagentAddress !== undefined) {
       this.replaceMain(saved.subagentAddress, this.lifetime.signal, 'preserve')
@@ -572,11 +658,20 @@ class UiWorkspaceService extends Service implements UiWorkspace {
 
   /** @returns true when an archived current selection was cleared. */
   private clearArchivedCurrent(): boolean {
-    const current = this.mainReference?.sessionId
+    const selection = this.selection.getSnapshot()
+    const tabs = this.browsing?.tabMode() === true
+    const current = tabs ? selection.subagentAddress?.parentSessionId ?? this.mainReference?.sessionId
+      : this.mainReference?.sessionId
     if (current === undefined
       || !this.workspaces.list.getSnapshot().archivedSessionIds.includes(current)) return false
-    this.clearMain()
+    this.leaveArchivedSession(current)
     return true
+  }
+
+  private leaveArchivedSession(current: SessionId): void {
+    const active = this.browsing?.current()?.active
+    if (this.browsing?.tabMode() === true && active !== undefined) this.closeSessionTab(active, current)
+    else this.clearMain()
   }
 
   private clearMain(reveal = true): void {
@@ -626,7 +721,7 @@ class UiWorkspaceService extends Service implements UiWorkspace {
       const retainedTarget = memberships.find(item => item.workspaceId === previousTarget)
       this.browsing.record(targetWorkspace === undefined
         ? retainedTarget?.workspaceId ?? memberships[0]?.workspaceId ?? null
-        : targetWorkspace, reference.sessionId)
+        : targetWorkspace, reference.sessionId, member)
     }
     // Both main references are held here, so the previous Session moves to the recent views without a gap.
     this.recentViews.show(reference.sessionId)

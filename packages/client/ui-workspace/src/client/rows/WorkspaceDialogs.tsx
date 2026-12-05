@@ -2,12 +2,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { WorkspaceActionRequest, WorkspaceBrowserProps } from '../contract/slots.ts'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { WorkspaceActionRequest, WorkspaceDialogsInjected } from '../contract/slots.ts'
 import css from './WorkspaceBrowser.module.css'
 
-type Props = Pick<WorkspaceBrowserProps, 'renameWorkspace' | 'deleteWorkspace' | 'settleWorkspaceAction' | 't'> & {
+type Props = Omit<WorkspaceDialogsInjected, 'hooks'> & PropsLocale<'workspace'> & {
   request: WorkspaceActionRequest
   workspaces: readonly WorkspaceView[]
+}
+
+/**
+ * Keep Workspace dialogs available from either the sidebar or the title bar.
+ * @param props - shared Workspace requests, mutations, and live names.
+ * @returns the captured Workspace dialog while an action is pending.
+ */
+export function WorkspaceDialogsHost({
+  useWorkspaceActionRequest, useWorkspaces, ...actions
+}: PropsRuntime<'shell.overlay'> & PropsLocale<'workspace'> & InjectFace<WorkspaceDialogsInjected>) {
+  const request = useWorkspaceActionRequest(pending => pending)
+  const workspaces = useWorkspaces(state => state.items)
+  if (request === null) return null
+  return <WorkspaceDialogs key={request.action + '/' + request.workspaceId} {...actions}
+    request={request} workspaces={workspaces} />
 }
 
 /** @param props - captured request, current Workspace list, and existing mutations. @returns the active dialog. */

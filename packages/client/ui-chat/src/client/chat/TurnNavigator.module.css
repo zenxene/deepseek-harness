@@ -109,6 +109,26 @@
   transition: transform 140ms ease, background-color 140ms ease;
 }
 
+.railTarget,
+.railSlot {
+  height: 100%;
+  min-height: 0;
+}
+
+.railSlot {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  place-items: center;
+}
+
+.railSlot .frame {
+  position: relative;
+  inset: auto;
+  width: 28px;
+  max-height: min(100%, 420px);
+  transform: none;
+}
+
 /* Ordered before hover/active so those states keep their stronger tick. */
 .markUnloaded::before {
   transform: translateY(-50%) scaleX(0.4);
@@ -175,6 +195,19 @@
   transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.railPreview {
+  --turn-preview-height: 100px;
+  position: fixed;
+  z-index: 20;
+  /* Clear the rail's trailing padding and the preview's entrance offset. */
+  left: calc(anchor(right) + 20px);
+  top: clamp(0px, calc(anchor(top) + var(--turn-preview-center) - var(--turn-preview-height) / 2),
+    calc(100dvh - var(--turn-preview-height)));
+  right: 12px;
+  width: auto;
+  max-width: 300px;
+}
+
 .previewPrompt,
 .previewResponse {
   display: -webkit-box;
@@ -206,7 +239,7 @@
 }
 
 @container (max-width: 900px) {
-  .frame {
+  .slot .frame {
     display: none;
   }
 }

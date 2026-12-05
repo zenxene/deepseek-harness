@@ -71,6 +71,8 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
      * collapse preference to choose whether to retain a control rail.
      */
     'sidebar': { kind: 'single'; scope: 'root'; owner: SidebarOwnerProps }
+    /** Accessory area below the collapsed sidebar's navigation buttons. */
+    'sidebar.rail.accessory': { kind: 'single'; scope: 'root' }
     /**
      * Central panel selected by sidebar entry id. The reserved `conversation`
      * key hosts the Conversation; other keys receive no Session binding.

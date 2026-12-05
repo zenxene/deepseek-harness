@@ -72,6 +72,14 @@ export type WorkspaceActionRequest = {
   readonly storedTitle: string
 }
 
+/** Workspace mutation requests and their frame-wide dialog actions. */
+export type WorkspaceDialogsInjected = {
+  hooks: { workspaceActionRequest: HostObservable<WorkspaceActionRequest | null> }
+  settleWorkspaceAction: () => void
+  renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>
+  deleteWorkspace: (workspaceId: WorkspaceId) => Promise<void>
+}
+
 /**
  * Owner share of the directory-flow holes: the complete conversation between
  * the trigger surface and the picking interaction. The occupant reads `open`
@@ -271,10 +279,7 @@ export type DirectoryPickingHooks = PropsHooks<DirectoryPickingInjected['hooks']
  * browsing region drives.
  */
 export type WorkspaceBrowserInjected = {
-  /** Dismiss the settled Workspace dialog. */
-  settleWorkspaceAction: () => void
   hooks: DirectoryPickingInjected['hooks'] & {
-    workspaceActionRequest: HostObservable<WorkspaceActionRequest | null>
     contextMenuTarget: HostObservable<ContextMenuTarget | null>
     /**
      * Fixed Host facts, reached through a hook rather than injected as values:
@@ -316,10 +321,6 @@ export type WorkspaceBrowserInjected = {
   requestSessionRename: (sessionId: SessionId, currentTitle: string) => void
   /** Tell the user an archived row cannot be opened (a click on it). */
   notifyArchivedNotOpenable: () => void
-  /** Rename a Host Workspace (rejects on name conflict; resolves on durability). */
-  renameWorkspace: (workspaceId: WorkspaceId, title: string) => Promise<void>
-  /** Delete only a Host Workspace registration; directory and Session logs remain. */
-  deleteWorkspace: (workspaceId: WorkspaceId) => Promise<void>
   /**
    * Reorder a Workspace in the durable registry display order.
    * Omitted anchor appends to the end.

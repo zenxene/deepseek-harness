@@ -26,6 +26,7 @@ type MenuRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
     decorativeIcon?: boolean
     /** Pointer handlers on the row wrapper, used by submenu parents. */
     wrapperProps?: HTMLAttributes<HTMLDivElement> | undefined
+    submenuButton?: Pick<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-label' | 'aria-expanded' | 'onClick'> | undefined
   }
 
 /** Render a focus-stable row with optional selection, shortcut, and disabled explanation.
@@ -33,11 +34,12 @@ type MenuRowProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
  * @returns one menu item; explained disabled rows remain focusable but never activate.
  */
 export function MenuRow({ children, icon, shortcut, current, disabled = false, disabledReason, danger,
-  separatorBefore, selected, selection = 'check', reserveIcon, decorativeIcon = true, wrapperProps, ...button }: MenuRowProps) {
+  separatorBefore, selected, selection = 'check', reserveIcon, decorativeIcon = true, wrapperProps, submenuButton, ...button }: MenuRowProps) {
   const reasonId = useId()
   const explained = disabled && disabledReason !== undefined
   // Tooltip remains mounted when the explanation changes, preserving button focus.
-  return <div {...wrapperProps} className={css.itemWrap}>
+  return <div {...wrapperProps} className={clsx(css.itemWrap, submenuButton !== undefined && css.splitItem)}
+    data-menu-split={submenuButton !== undefined || undefined}>
     {separatorBefore && <div className={css.separator} role="separator" />}
     <Tooltip label={disabledReason ?? ''} disabled={!explained} side="bottom" delayMs={500} maxWidth={300} portal>
       <button {...button} type="button" role="menuitem"
@@ -52,6 +54,12 @@ export function MenuRow({ children, icon, shortcut, current, disabled = false, d
         {button['aria-haspopup'] === 'menu' && <IconChevronRightOutlineRegular aria-hidden="true" className={css.check} />}
       </button>
     </Tooltip>
+    {submenuButton !== undefined && (
+      <button {...submenuButton} type="button" role="menuitem" aria-haspopup="menu" disabled={disabled}
+        className={clsx(css.item, css.submenuButton)}>
+        <IconChevronRightOutlineRegular aria-hidden="true" className={css.check} />
+      </button>
+    )}
     {explained && <span id={reasonId} hidden>{disabledReason}</span>}
   </div>
 }
