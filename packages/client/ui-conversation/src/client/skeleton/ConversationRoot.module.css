@@ -240,7 +240,7 @@
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
-  align-items: flex-start;
+  align-items: center;
   flex-wrap: wrap;
   margin-top: 10px;
   padding-left: 8px;
@@ -254,6 +254,7 @@
 
 .viewTabs {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 32px;
   min-width: 0;
@@ -261,6 +262,9 @@
 }
 
 .tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
   min-height: 28px;
   padding: 0 8px;
@@ -287,7 +291,7 @@
   }
 }
 
-/* The More launcher centers its 22px box on the tab's 16px text line. */
+/* The row centers the 22px More launcher beside the 28px view tabs. */
 .viewsMoreAnchor {
   flex: none;
 }
@@ -295,7 +299,6 @@
 .viewsMore {
   width: 22px;
   height: 22px;
-  margin-top: -3px;
   padding: 0;
   color: var(--dsw-alias-label-secondary);
 }

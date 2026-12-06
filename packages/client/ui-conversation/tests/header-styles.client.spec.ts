@@ -46,4 +46,14 @@ describe('conversation header geometry', () => {
     expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('gap: 32px')
     expect(css.match(/\.tabs\s*\{([^}]*)\}/)?.[1]).toContain('gap: 16px 20px')
   })
+
+  it('centers view labels and the overflow control on the same row', () => {
+    expect(css.match(/\.tabs\s*\{([^}]*)\}/)?.[1]).toContain('align-items: center')
+    expect(css.match(/\.viewTabs\s*\{([^}]*)\}/)?.[1]).toContain('align-items: center')
+    const button = css.match(/\.tab\s*\{([^}]*)\}/)?.[1]
+    expect(button).toContain('display: inline-flex')
+    expect(button).toContain('align-items: center')
+    expect(button).toContain('justify-content: center')
+    expect(css.match(/\.viewsMore\s*\{([^}]*)\}/)?.[1]).not.toMatch(/margin-top:/)
+  })
 })
