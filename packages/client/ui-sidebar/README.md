@@ -27,6 +27,8 @@ The dsh web client sidebar lets users recognize the active build, start a new se
 <a id="use-this-package"></a>
 ## Use this package
 
+The `sidebar.conversation` seat places the current Session’s view navigation below New Session and above global panel rows; its Session provider omits the seat when no Session is selected.
+
 The sidebar is the navigation shell: users see the brand, start new sessions, hide the column, and reach Settings. Feature plugins fill its seats — ui-workspace fills `sidebar.workspaces`, ui-settings registers the trigger row and settings panel at `sidebar.settings`.
 
 Below 768px, without a native Windows caption, the sidebar keeps its expanded content mounted inside the frame's drawer. The drawer initially focuses its collapse toggle, traps keyboard focus, closes with Escape or a mask press, and restores the invoking control unless a foreground dialog remains open. A hidden docked column retains its expanded content without exposing a compact rail; focus leaving its hidden content transfers to the resident frame opener. This includes a global menu identified by the sidebar control's `aria-controls`. Returning from a closed drawer restores the configured collapsed appearance. Its toggle tooltip renders outside the drawer. Opening it does not resize the conversation.

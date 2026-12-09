@@ -43,6 +43,7 @@ import type { EnterBehaviorRowInjected } from './settings/EnterBehaviorRow.tsx'
 import { ConversationRoot } from './skeleton/ConversationRoot.tsx'
 import { ConversationContent } from './skeleton/ConversationContent.tsx'
 import { ConversationPanel } from './skeleton/ConversationPanel.tsx'
+import { ConversationNavigation, ConversationSidebar } from './skeleton/ConversationNavigation.tsx'
 import { ConversationHeader } from './skeleton/ConversationHeader.tsx'
 import { ConversationSession, ConversationSessionHeader } from './skeleton/ConversationSession.tsx'
 import { InputBar } from './skeleton/InputBar.tsx'
@@ -446,7 +447,6 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       'conversation.session.header.actions': { kind: 'list', scope: 'session' },
       'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
       'conversation.session.header.corner': { kind: 'single', scope: 'session' },
-      'conversation.session.header.views.actions': { kind: 'list', scope: 'root' },
     },
     store: conversationStore,
     inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionHeaderInjected => ({
@@ -459,6 +459,28 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
       },
     }),
   }, ConversationSessionHeader)
+
+  const registerNavigation = () => slots.registerFactory({
+    name: 'conversation.navigation',
+    scope: 'session',
+    locale: NS,
+    children: { 'conversation.session.header.views.actions': { kind: 'list', scope: 'root' } },
+    store: conversationStore,
+    inject: (sessionId: SessionId, actions: BoundActions<typeof conversationStore>): ConversationSessionHeaderInjected => ({
+      hooks: { conversationViews, entryPins: viewPins.unpinned, entryActions: viewActions },
+      setPinned: viewPins.setPinned,
+      open: (id) => { workspaceNavigation.openSession(id) },
+      selectView: (view) => {
+        activateView(sessionId, view)
+        actions.setView(view)
+        workspaceNavigation.openSession(sessionId)
+      },
+    }),
+  }, ConversationNavigation)
+
+  slots.inject('sidebar.conversation', () => slots.register({
+    name: 'sidebar.conversation',
+  }, ConversationSidebar))
 
   const fileIntake = createComposerFileIntake()
   const registerComposerBar = () => slots.register({
@@ -592,6 +614,7 @@ export function apply(ctx: Context, config: SyncedConfig<ConversationConfig>): v
     yield registerConversationContent()
     yield registerConversationSession()
     yield registerHeader()
+    yield registerNavigation()
     yield registerSessionHeader()
     yield registerComposerBar()
   })

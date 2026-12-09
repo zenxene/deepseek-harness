@@ -22,6 +22,7 @@ import { createConversationStore } from '../src/client/stores.ts'
 import { SessionInputShell } from '../src/client/input/facade.ts'
 import { en, zh } from '../src/client/locales.ts'
 import { ConversationContent } from '../src/client/skeleton/ConversationContent.tsx'
+import { ConversationNavigation } from '../src/client/skeleton/ConversationNavigation.tsx'
 import { ConversationHeader } from '../src/client/skeleton/ConversationHeader.tsx'
 import { ConversationMainPanel } from '../src/client/skeleton/ConversationMainPanel.tsx'
 import { ConversationSession, ConversationSessionHeader } from '../src/client/skeleton/ConversationSession.tsx'
@@ -193,7 +194,10 @@ function mount(
   const stop = vi.fn()
   const open = vi.fn()
   const slotCalls: string[] = []
-  const headerFactory = vi.fn<ConversationSessionHeaderSlotProps['renderFactorySlot']>(() => null)
+  const headerFactory = vi.fn<ConversationSessionHeaderSlotProps['renderFactorySlot']>((name, owner) => {
+    if (name !== 'conversation.navigation') return null
+    return <ConversationNavigation {...navigationProps()} {...owner as Pick<import('../src/client/contract/slots.ts').ConversationNavigationProps, 'hideChrome' | 'placement'>} />
+  })
   const lineageOwners: ConversationHeaderLineageOwnerProps[] = []
   const viewTabs = options.viewTabs ?? [
     { id: 'chat', label: 'Chat' },
@@ -410,6 +414,13 @@ function mount(
     useInput,
     inputActions,
   }
+  const navigationProps = (): Omit<import('../src/client/contract/slots.ts').ConversationNavigationProps, 'placement' | 'hideChrome'> => ({ ...runtimeProps, sessionId: SID, useSession, useConversation, useConversationViews, useChat, useTrajectory, useInput, inputActions,
+    renderFactorySlot: headerFactory, useFactorySlot: () => { throw new Error('No local navigation slots') },
+    useEntryPins: selector => selector(options.unpinnedViews ?? []),
+    useEntryActions: selector => selector(options.entryActions ?? false),
+    setPinned, useStore: bindSnapshotSelector(store), actions: store.actions, open,
+    selectView: (view: string) => { store.actions.setView(view) }, renderSlot, t, ...allowAllAccess,
+  })
   const props: ConversationSlotProps = { ...runtimeProps, renderSlot, renderFactorySlot }
   const view = render(<ConversationMainPanel {...props} />)
   return {

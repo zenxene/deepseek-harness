@@ -635,3 +635,37 @@
 .embeddedBody[data-content-phase='settling'] .composerSeat {
   visibility: hidden;
 }
+
+/* Expanded navigation belongs to the sidebar below New Session. */
+:global([data-sidebar-resident-controls]:not([data-sidebar-collapsed])) .headerTabs {
+  display: none;
+}
+
+.sidebarTabs {
+  margin: 0 0 8px;
+  padding: 0;
+  gap: 2px;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.sidebarTabs .viewTabs {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+}
+
+.sidebarTabs .tab {
+  justify-content: flex-start;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.sidebarTabs .tabLabel {
+  max-width: 100%;
+}
+
+.sidebarTabs .viewsMoreAnchor {
+  align-self: flex-end;
+  margin-right: 8px;
+}

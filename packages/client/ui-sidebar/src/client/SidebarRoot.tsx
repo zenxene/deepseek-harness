@@ -158,6 +158,7 @@ export function SidebarRoot({
   usePanelInfo,
   t,
   renderSlot,
+  SessionProvider,
   renderFactorySlot,
 }: SidebarRootComponentProps) {
   const panels = usePanels(snapshot => snapshot)
@@ -382,6 +383,7 @@ export function SidebarRoot({
         >
           {panels.length > 0 && (
             <nav className={css.panelList} aria-label={t('panels.label')}>
+              <SessionProvider>{renderSlot('sidebar.conversation', { wide })}</SessionProvider>
               {panels.filter(({ id }) => id === FIXED_PANEL_ID || !hasEntryActions || !unpinned.includes(id)).map(({ id, label }) => (
                 <PanelRow
                   key={id}

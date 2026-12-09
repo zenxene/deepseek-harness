@@ -200,6 +200,16 @@ export type UseConversationViews = SnapshotSelectorHook<readonly ViewTab[]>
 
 declare module '@deepseek-ai/dsh-client-ui-slots' {
   interface SlotFactoryMap {
+    /** Session view navigation reused by sidebar and collapsed header. */
+    'conversation.navigation': {
+      scope: 'session'
+      props: { hideChrome: boolean; placement: 'header' | 'sidebar' }
+      children: { 'conversation.session.header.views.actions': { kind: 'list'; scope: 'root' } }
+      store: ConversationStore
+      inject: ConversationSessionHeaderInjected
+      locale: 'conversation'
+    }
+
     /** Parse one original text and render its business nodes through the owned keyed Slot. */
     'conversation.user.text': {
       scope: 'session'
@@ -219,6 +229,9 @@ declare module '@deepseek-ai/dsh-client-ui-slots' {
   }
 
   interface SlotMap {
+    /** Selected Session view navigation above global panel rows. */
+    'sidebar.conversation': { kind: 'single'; scope: 'session'; owner: { wide: boolean } }
+
     /** One business-owned inline renderer for a pure JSON text node. */
     'conversation.user.text.node': {
       kind: 'keyed'
@@ -757,7 +770,6 @@ export type ConversationSessionHeaderSlotProps =
     | 'conversation.session.header.actions'
     | 'conversation.session.header.utilities'
     | 'conversation.session.header.corner'
-    | 'conversation.session.header.views.actions'
   >
   & PropsStore<ConversationStore>
   & InjectFace<ConversationSessionHeaderInjected>
@@ -776,3 +788,9 @@ export interface EmptyWorkspaceOwnerProps {
   onPick: (workspaceId: WorkspaceId) => void
   onClose: () => void
 }
+
+/** Props of the shared navigation factory. */
+export type ConversationNavigationProps = FactoryComponentPropsOf<'conversation.navigation'>
+
+/** Props of the selected Session's sidebar navigation. */
+export type ConversationSidebarProps = PropsRuntime<'sidebar.conversation'> & PropsRenderFactories
