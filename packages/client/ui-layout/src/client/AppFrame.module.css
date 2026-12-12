@@ -16,6 +16,12 @@
   initial-value: 0px;
 }
 
+@property --dsh-sidebar-fullscreen-fill {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 .frame {
   position: relative; /* anchors the drag handles, which straddle column borders */
   display: grid;
@@ -184,9 +190,12 @@
   /* A blue wash over the top of the translucent tint, gone by a third of the
      column, and a faint blue-grey-violet rising through the bottom third.
      Every layer stays transparent so vibrancy shows; ui-theme sets each
-     palette's wash strength and tint. */
+     palette's wash strength and tint. The top layer stays transparent outside
+     window fullscreen and fades to the opaque Web sidebar fill inside it. */
+  --dsh-sidebar-fullscreen-fill: transparent;
   background:
     linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill)),
+    linear-gradient(var(--dsh-sidebar-fullscreen-fill), var(--dsh-sidebar-fullscreen-fill)),
     linear-gradient(
       to bottom,
       var(--dsw-specific-sidebar-wash-top),
@@ -195,6 +204,17 @@
       var(--dsw-specific-sidebar-wash-bottom)
     ),
     var(--dsw-specific-sidebar-tint);
+  transition: --dsh-sidebar-fullscreen-fill var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+:global([data-platform='darwin'][data-fullscreen]) .frame:not([data-sidebar-drawer])::after {
+  --dsh-sidebar-fullscreen-fill: var(--dsw-specific-sidebar-fill);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :global([data-platform='darwin']) .frame:not([data-sidebar-drawer])::after {
+    transition: none;
+  }
 }
 
 /* macOS Reduce Transparency: the OS flattens the window's vibrancy layer to a
@@ -203,7 +223,9 @@
 @media (prefers-reduced-transparency: reduce) {
   :global([data-platform='darwin']) .frame:not([data-sidebar-drawer])::after {
     background-color: color-mix(in srgb, var(--dsw-specific-sidebar-fill) 90%, transparent);
-    background-image: linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill));
+    background-image:
+      linear-gradient(var(--dsh-sidebar-rail-fill), var(--dsh-sidebar-rail-fill)),
+      linear-gradient(var(--dsh-sidebar-fullscreen-fill), var(--dsh-sidebar-fullscreen-fill));
   }
 }
 
@@ -339,6 +361,12 @@
   padding-top: max(0px, calc(48px - var(--dsh-frame-top-clearance, 0px)));
 }
 
+/* The open drawer keeps `transform: none`. Any other value, even an identity
+   translate, makes the column the containing block for fixed-position
+   descendants, and its overflow clip then cuts sidebar content that is fixed
+   to escape that clip, such as footer-action popovers, at the drawer edge.
+   `none` still interpolates with the collapsed translate, so only during the
+   slide do fixed descendants move and clip with the drawer. */
 .frame[data-sidebar-drawer] .sidebarCol {
   position: absolute;
   grid-area: auto;
@@ -346,7 +374,7 @@
   z-index: 71;
   box-sizing: border-box;
   border-right: none;
-  transform: translateX(0);
+  transform: none;
   visibility: visible;
   transition: transform var(--ds-transition-duration-slow) var(--ds-ease-in-out);
 }

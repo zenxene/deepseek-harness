@@ -1,8 +1,8 @@
 /** Session-scoped skill discovery over the same catalog as the slash menu. */
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Button, Input, IconSearchOutlineRegular, IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, Input, IconSearchOutlineRegular, IconSkillOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SkillEntry } from '@deepseek-ai/dsh-api-remotes/client'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import { TextSearchIndex } from '@deepseek-ai/dsh-util-text-search'
 import css from './SkillBrowser.module.css'
 

@@ -1,8 +1,8 @@
 /** Workspace rename and removal dialogs, keyed by their captured request. */
-import { useEffect, useRef, useState } from 'react'
-import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Button, Modal } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { WorkspaceId, WorkspaceView } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { WorkspaceActionRequest, WorkspaceDialogsInjected } from '../contract/slots.ts'
 import css from './WorkspaceBrowser.module.css'
 
@@ -41,12 +41,12 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
     && workspaces.some(w => w.workspaceId !== renameTarget.workspaceId && w.title === renameTrimmed)
   const renameBlocked = renaming || renameTrimmed === ''
     || renameTarget === null || renameTrimmed === renameTarget.storedTitle || renameDuplicate
-  const closeRename = () => {
+  const closeRename = useCallback((): void => {
     if (renaming) return
     settleWorkspaceAction()
     setRenameError(null)
-  }
-  const confirmRename = () => {
+  }, [renaming, settleWorkspaceAction])
+  const confirmRename = useCallback((): void => {
     if (renameBlocked) return
     setRenaming(true)
     setRenameError(null)
@@ -57,7 +57,7 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
       setRenaming(false)
       setRenameError(reason instanceof Error ? reason.message : String(reason))
     })
-  }
+  }, [renameBlocked, renameTarget, renameTrimmed, renameWorkspace, settleWorkspaceAction])
 
   const deleteTarget = request.action === 'delete' ? request : null
   const [deleting, setDeleting] = useState(false)
@@ -70,12 +70,12 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
     setDeleteCommittedId(null)
     settleWorkspaceAction()
   }, [deleteCommittedId, workspaces, settleWorkspaceAction])
-  const closeDelete = () => {
+  const closeDelete = useCallback((): void => {
     if (deleting) return
     settleWorkspaceAction()
     setDeleteError(null)
-  }
-  const confirmDelete = () => {
+  }, [deleting, settleWorkspaceAction])
+  const confirmDelete = useCallback((): void => {
     /* v8 ignore next -- the Modal is absent without a target and its button is disabled while deleting. */
     if (deleting || deleteTarget === null) return
     setDeleting(true)
@@ -90,7 +90,7 @@ export function WorkspaceDialogs({ request, workspaces, renameWorkspace, deleteW
       setDeleting(false)
       setDeleteError(reason instanceof Error ? reason.message : String(reason))
     })
-  }
+  }, [deleteTarget, deleteWorkspace, deleting])
 
   return <>
     <Modal

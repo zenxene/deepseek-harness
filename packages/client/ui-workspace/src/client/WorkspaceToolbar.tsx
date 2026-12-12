@@ -1,9 +1,9 @@
 /** Workspace navigation in the shell toolbar and the settings mode selection. */
 import { useState } from 'react'
-import { IconChevronDownOutlineRegular, Menu, SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives'
+import { IconChevronDownOutlineRegular, Menu, SettingsSelectRow } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller/default-workspace'
 import type { WorkspaceId } from '@deepseek-ai/dsh-api-workspace-controller/client'
-import type { HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots'
+import type { HostObservable, InjectFace, PropsLocale, PropsRenderFactories, PropsRuntime, PropsStore } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ContextMenuTarget } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { ArchiveSessionInjected, PinSessionInjected, RenameSessionInjected } from './contract/slots.ts'

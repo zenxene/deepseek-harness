@@ -1,6 +1,6 @@
 /** General Settings control for the sidebar's collapsed appearance. */
-import { SettingsRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives'
-import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+import { SettingsRow, Switch } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 
 /** Persisted preference and writer supplied by the layout registration. */
 interface SidebarCollapseSettingInjected {

@@ -6,7 +6,7 @@ import { workspaceDisplayTitle } from '@deepseek-ai/dsh-api-workspace-controller
 import {
   IconChevronDownOutlineRegular, IconCloseOutlineRegular, IconNewChatOutlineRegular,
   IconPlusOutlineRegular, Menu, type MenuEntry,
-} from '@deepseek-ai/dsh-client-ui-primitives'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import { ArchiveSessionRowButton } from './session-actions/ArchiveSession.tsx'
 import { PinSessionRowButton } from './session-actions/PinSession.tsx'
@@ -63,7 +63,7 @@ function SessionTab({
     <div className={css.tabActions}>
       {renderFactorySlot('contextMenu.button', {
         target: { kind: 'session', value: { sessionId, displayTitle: label } },
-        label: t('actions.session.aria', { name: label }), className: css.action,
+        label: t('actions.session.aria', { name: label }), size: 'sm',
       })}
       <ArchiveSessionRowButton {...actions} sessionId={sessionId} className={css.action} />
       <PinSessionRowButton {...actions} sessionId={sessionId} className={css.action} />
@@ -211,7 +211,7 @@ export function WorkspaceTabs(props: TabsProps) {
         {workspace !== undefined && <>
           {renderFactorySlot('contextMenu.button', {
             target: { kind: 'workspace', value: { workspaceId: workspace.workspaceId, displayTitle: title, path: workspace.path } },
-            label: t('actions.workspace.aria', { name: title }), className: css.action,
+            label: t('actions.workspace.aria', { name: title }), size: 'sm',
           })}
           <WorkspaceTabCreate workspace={workspace} title={title} useWorkspaceAccess={useWorkspaceAccess} start={startSessionTab} t={t} />
         </>}

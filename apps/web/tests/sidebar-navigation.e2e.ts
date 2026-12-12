@@ -355,7 +355,7 @@ it('moves the turn directory into the icon rail and manages five Session tabs th
     await mkdir(betaPath)
     await scaffold.ctx.workspaceRegistry.create(betaPath)
     for (const title of ['Foxtrot', 'Echo', 'Delta', 'Charlie', 'Bravo', 'Alpha']) {
-      const fixture = createChatScrollFixture({ markerPrefix: title, title, turns: title === 'Alpha' ? 44 : 2 })
+      const fixture = await createChatScrollFixture({ markerPrefix: title, title, turns: title === 'Alpha' ? 44 : 2 })
       const id = await seedSession(scaffold, fixture.log, 'toolbar-session-' + title.toLowerCase())
       await alpha.attachSession(id)
       // Reflect titles from the recorded log, as the Host does after the Session is first opened.

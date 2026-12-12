@@ -29,7 +29,7 @@ describe('shared shell toolbar geometry', () => {
   it('sizes independent title bands from the platform token rather than a second fixed height', () => {
     const owners = [
       ['../../ui-conversation/src/client/skeleton/ConversationRoot.module.css', '.titleRow', 'height'],
-      ['../../ui-dockkit/src/components/dockkit.module.css', '.tabStrip', 'height'],
+      ['../../ui-dockkit/src/client/components/dockkit.module.css', '.tabStrip', 'height'],
       ['../../ui-sidebar/src/client/SidebarRoot.module.css', '.topStrip', 'height'],
     ] as const
     for (const [path, selector, property] of owners) {

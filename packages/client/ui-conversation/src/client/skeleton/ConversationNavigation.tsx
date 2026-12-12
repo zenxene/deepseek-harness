@@ -1,7 +1,7 @@
 /** Shared Session view navigation for sidebar and collapsed-sidebar header. */
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import clsx from 'clsx'
-import { Button, IconEllipsisOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives'
+import { Button, IconEllipsisOutlineRegular, Menu, Tooltip } from '@deepseek-ai/dsh-client-ui-primitives/client'
 import type { ConversationNavigationProps, ConversationSidebarProps, ConversationViewActionsOwnerProps } from '../contract/slots.ts'
 import { conversationPhase } from '../contract/snapshot.ts'
 import { resolveActiveView } from '../view-selection.ts'
@@ -69,18 +69,25 @@ export function ConversationNavigation({ hideChrome, placement, useConversationV
   const hasEntryActions = useEntryActions(registered => registered)
   const showTabs = !hideChrome && tabs.length > 1
   const tabRow = useRef<HTMLDivElement>(null)
-  const [visibleViewLimit, setVisibleViewLimit] = useState(1)
-  // Observe only the available row width; individual tabs are not measured.
-  useLayoutEffect(() => {
+  // Until the first delivery every preferred View stays outside, which is already final when they fit.
+  // A narrow row may show them for one frame before the delivery folds the rest into More.
+  const [visibleViewLimit, setVisibleViewLimit] = useState(Number.POSITIVE_INFINITY)
+  // Observe only the available row width. Nothing here reads layout synchronously: during a Session
+  // switch, that read would force layout of the whole newly mounted page inside this commit.
+  useEffect(() => {
     const row = tabRow.current
-    if (row === null || !hasEntryActions || placement === 'sidebar') return
-    const updateLimit = (): void => {
-      setVisibleViewLimit(Math.max(1, Math.floor((row.clientWidth - 48) / 120)))
-    }
-    updateLimit()
-    if (typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(updateLimit)
-    observer.observe(row)
+    if (row === null || !hasEntryActions || placement === 'sidebar' || typeof ResizeObserver === 'undefined') return
+    // The row has padding but no border or scrollbar, so its rounded border-box width equals clientWidth.
+    // A transition keeps React 19 from rendering the fold inside this delivery together with synchronous updates
+    // from other observers, where the resized row would leave a ResizeObserver notification undelivered.
+    const observer = new ResizeObserver((entries) => {
+      startTransition(() => {
+        for (const entry of entries) {
+          for (const size of entry.borderBoxSize) setVisibleViewLimit(Math.max(1, Math.floor((Math.round(size.inlineSize) - 48) / 120)))
+        }
+      })
+    })
+    observer.observe(row, { box: 'border-box' })
     return () => { observer.disconnect() }
   }, [showTabs, hasEntryActions, placement])
   const { visibleTabs, moreTabs } = useMemo(() => {

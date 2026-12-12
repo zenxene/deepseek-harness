@@ -16,6 +16,7 @@ interface TurnNavigatorProps {
   readonly busyTurn: number | null
   readonly onNavigate: (item: TurnRailItem) => void
   readonly inSidebar?: boolean
+  readonly onHiddenBlur?: () => void
   readonly t: ChatViewSlotProps['t']
 }
 
@@ -90,7 +91,7 @@ const TurnMark = memo(function TurnMark({
 })
 
 function TurnNavigatorRail(
-  { items, activeTurn, busyTurn, onNavigate, inSidebar = false, t }: TurnNavigatorProps,
+  { items, activeTurn, busyTurn, onNavigate, inSidebar = false, onHiddenBlur, t }: TurnNavigatorProps,
   ref: ForwardedRef<TurnNavigatorHandle>,
 ) {
   const [previewTurn, setPreviewTurn] = useState<number | null>(null)
@@ -264,6 +265,10 @@ function TurnNavigatorRail(
         className={css.frame}
         style={inSidebar ? { anchorName } as CSSProperties : undefined}
         aria-label={t('chat.turnNavigation.label')}
+        onBlur={(event) => {
+          // A width change can hide the focused mark without another element taking focus.
+          if (event.relatedTarget === null && getComputedStyle(event.currentTarget).display === 'none') onHiddenBlur?.()
+        }}
         onPointerEnter={() => { pointerInsideRef.current = true }}
         onPointerLeave={() => {
           pointerInsideRef.current = false

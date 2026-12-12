@@ -16,10 +16,10 @@ exports[`Session skill browser > keeps skill metadata, searches names and descri
         Skills available in this session
       </p>
       <span
-        class="_wrap_759a2d"
+        class="_wrap_fbe4c8"
       >
         <span
-          class="_icon_759a2d"
+          class="_icon_fbe4c8"
         >
           <svg
             aria-hidden="true"
@@ -34,7 +34,7 @@ exports[`Session skill browser > keeps skill metadata, searches names and descri
         </span>
         <input
           aria-label="Search names, descriptions, or paths"
-          class="_input_759a2d"
+          class="_input_fbe4c8"
           placeholder="Search names, descriptions, or paths"
           type="search"
           value=""
@@ -71,13 +71,13 @@ exports[`Session skill browser > keeps skill metadata, searches names and descri
             class="_actions_629daa"
           >
             <button
-              class="_button_4d2f85 _outline_4d2f85 _sm_4d2f85"
+              class="_button_49a1d2 _outline_49a1d2 _sm_49a1d2"
               type="button"
             >
               Add to composer
             </button>
             <button
-              class="_button_4d2f85 _ghost_4d2f85 _sm_4d2f85"
+              class="_button_49a1d2 _ghost_49a1d2 _sm_49a1d2"
               type="button"
             >
               Preview file
@@ -110,7 +110,7 @@ exports[`Session skill browser > keeps skill metadata, searches names and descri
             class="_actions_629daa"
           >
             <button
-              class="_button_4d2f85 _outline_4d2f85 _sm_4d2f85"
+              class="_button_49a1d2 _outline_49a1d2 _sm_49a1d2"
               type="button"
             >
               Add to composer
